@@ -21,6 +21,7 @@ import {
   PackagePlus,
   PackageMinus,
   Sparkles,
+  Bot,
 } from "lucide-react";
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
@@ -32,6 +33,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   Communication: <MessageSquare className="w-3.5 h-3.5" />,
   Utilities: <Wrench className="w-3.5 h-3.5" />,
   Office: <Briefcase className="w-3.5 h-3.5" />,
+  "AI & Machine Learning": <Bot className="w-3.5 h-3.5" />,
 };
 
 export function CategorySidebar() {
@@ -210,7 +212,7 @@ export function CategorySidebar() {
             </div>
           </button>
 
-          {/* 5. Desktop cleaner */}
+          {/* 5. System cleaner & Restore */}
           <button
             onClick={() => setActiveCategory("Cleaner")}
             className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
@@ -221,7 +223,7 @@ export function CategorySidebar() {
           >
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              <span>Dọn dẹp Desktop & Rác</span>
+              <span>Dọn dẹp & Khôi phục</span>
             </div>
           </button>
         </div>

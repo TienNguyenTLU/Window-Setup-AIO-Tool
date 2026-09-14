@@ -152,11 +152,12 @@ export interface AioAPI {
   listInstalledApps: () => Promise<InstalledAppItem[]>;
   uninstallApp: (appIdOrName: string) => Promise<boolean>;
 
-  // Cleaner APIs
-  scanDesktop: () => Promise<DesktopScanResult>;
-  cleanDesktop: (filePaths: string[], action: "archive" | "delete") => Promise<{ success: boolean; affectedCount: number; destinationFolder?: string }>;
+  // Cleaner & System Maintenance APIs
   scanTempCaches: () => Promise<TempScanResult>;
   cleanTempCaches: (options: { cleanUserTemp?: boolean; cleanSysTemp?: boolean; cleanWinGet?: boolean; cleanChoco?: boolean; emptyRecycleBin?: boolean }) => Promise<boolean>;
+  runDiskCleanup: () => Promise<boolean>;
+  createRestorePoint: (description?: string) => Promise<boolean>;
+  openRestoreGui: () => Promise<boolean>;
 
   // System APIs
   getSystemStatus: () => Promise<SystemStatus>;

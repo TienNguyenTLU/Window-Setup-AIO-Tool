@@ -8,7 +8,8 @@
     "Gaming",
     "Communication",
     "Utilities",
-    "Office"
+    "Office",
+    "AI & Machine Learning"
   ],
   "packages": [
     {
@@ -647,6 +648,138 @@
       "wingetId": "Obsidian.Obsidian",
       "chocoId": "obsidian",
       "preferredSource": "winget"
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama (Local LLM Runner)",
+      "category": "AI & Machine Learning",
+      "description": "Chạy các mô hình ngôn ngữ lớn (Llama 3, DeepSeek, Mistral, Qwen) cục bộ với hiệu năng cao trên GPU/CPU.",
+      "wingetId": "Ollama.Ollama",
+      "chocoId": "ollama",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "lm-studio",
+      "name": "LM Studio",
+      "category": "AI & Machine Learning",
+      "description": "Giao diện đồ họa trực quan để khám phá, tải và trò chuyện ngoại tuyến với các mô hình LLM mã nguồn mở GGUF.",
+      "wingetId": "ElementLabs.LMStudio",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "cursor-ai",
+      "name": "Cursor AI Editor",
+      "category": "AI & Machine Learning",
+      "description": "Trình soạn thảo mã nguồn tích hợp AI tiên tiến nhất hiện nay, xây dựng trên nền tảng VS Code với Copilot thông minh.",
+      "wingetId": "Anysphere.Cursor",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "windsurf-ide",
+      "name": "Windsurf AI IDE (Codeium)",
+      "category": "AI & Machine Learning",
+      "description": "Môi trường lập trình AI Agentic thế hệ mới từ Codeium với tính năng Cascade Copilot chuyên sâu.",
+      "wingetId": "Codeium.Windsurf",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "claude-desktop",
+      "name": "Claude Desktop (Anthropic)",
+      "category": "AI & Machine Learning",
+      "description": "Ứng dụng máy tính chính thức của Claude AI từ Anthropic với khả năng hỗ trợ MCP (Model Context Protocol).",
+      "wingetId": "Anthropic.Claude",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "chatgpt-desktop",
+      "name": "ChatGPT Desktop (OpenAI)",
+      "category": "AI & Machine Learning",
+      "description": "Ứng dụng máy tính chính thức của ChatGPT từ OpenAI hỗ trợ gọi nhanh bằng phím tắt Alt + Space.",
+      "wingetId": "9PLM9XGG6VKS",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "jan-ai",
+      "name": "Jan (Offline AI Client)",
+      "category": "AI & Machine Learning",
+      "description": "Giải pháp thay thế ChatGPT mã nguồn mở chạy 100% offline trên phần cứng của bạn, bảo vệ quyền riêng tư tuyệt đối.",
+      "wingetId": "Jan.Jan",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "chatbox-ai",
+      "name": "Chatbox AI Desktop",
+      "category": "AI & Machine Learning",
+      "description": "Ứng dụng máy tính đa nền tảng kết nối với OpenAI, Claude, Gemini, DeepSeek và Ollama với giao diện thân thiện.",
+      "wingetId": "Bin-Huang.Chatbox",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "cherry-studio",
+      "name": "Cherry Studio",
+      "category": "AI & Machine Learning",
+      "description": "Phần mềm desktop client hiện đại hỗ trợ đa nhà cung cấp LLM, tích hợp tri thức và quản lý trợ lý ảo chuyên sâu.",
+      "wingetId": "kangfenmao.CherryStudio",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "gpt4all",
+      "name": "GPT4All",
+      "category": "AI & Machine Learning",
+      "description": "Hệ sinh thái chatbot AI cục bộ riêng tư từ Nomic AI, hỗ trợ CPU và GPU phổ thông không cần Internet.",
+      "wingetId": "nomic.gpt4all",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "nvidia-cuda",
+      "name": "NVIDIA CUDA Toolkit",
+      "category": "AI & Machine Learning",
+      "description": "Bộ công cụ phát triển và tăng tốc phần cứng GPU NVIDIA cho Deep Learning, PyTorch, TensorFlow và AI Inference.",
+      "wingetId": "Nvidia.CUDA",
+      "chocoId": "cuda",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "anaconda3",
+      "name": "Anaconda Distribution",
+      "category": "AI & Machine Learning",
+      "description": "Nền tảng Data Science và Machine Learning phổ biến nhất thế giới với Python, Jupyter và hơn 250 thư viện ML tích hợp.",
+      "wingetId": "Anaconda.Anaconda3",
+      "chocoId": "anaconda3",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "miniconda3",
+      "name": "Miniconda 3",
+      "category": "AI & Machine Learning",
+      "description": "Phiên bản thu gọn nhẹ của Conda chỉ bao gồm Conda, Python và các công cụ dòng lệnh thiết yếu cho AI Engineer.",
+      "wingetId": "Anaconda.Miniconda3",
+      "chocoId": "miniconda3",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "jupyterlab-desktop",
+      "name": "JupyterLab Desktop",
+      "category": "AI & Machine Learning",
+      "description": "Ứng dụng máy tính độc lập của JupyterLab cho khoa học dữ liệu, tính toán tương tác và huấn luyện mô hình ML.",
+      "wingetId": "ProjectJupyter.JupyterLab",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "upscayl",
+      "name": "Upscayl (AI Image Upscaler)",
+      "category": "AI & Machine Learning",
+      "description": "Phần mềm nâng cấp độ phân giải và làm nét ảnh bằng thuật toán AI mã nguồn mở miễn phí, xử lý trực tiếp trên GPU.",
+      "wingetId": "Upscayl.Upscayl",
+      "preferredSource": "winget"
+    },
+    {
+      "id": "pinokio",
+      "name": "Pinokio AI Browser",
+      "category": "AI & Machine Learning",
+      "description": "Trình duyệt tự động hóa cài đặt và chạy các ứng dụng AI phức tạp (ComfyUI, Stable Diffusion, Whisper) chỉ với 1 click.",
+      "wingetId": "pinokiocomputer.pinokio",
+      "preferredSource": "winget"
     }
   ],
   "tweaks": [
@@ -743,6 +876,13 @@
       "description": "Bộ tiện ích văn phòng và liên lạc: Chrome, Zalo, Teams, Telegram, WinRAR, UniKey, Acrobat Reader.",
       "packages": ["chrome", "zalo", "teams", "telegram", "winrar", "unikey", "acrobat-reader", "vcredist-aio"],
       "tweaks": ["show-extensions", "classic-context-menu"]
+    },
+    {
+      "id": "ai-ml-engineer",
+      "name": "AI & Machine Learning PC",
+      "description": "Bộ công cụ AI/ML chuyên nghiệp: Ollama, Cursor AI, Windsurf, LM Studio, NVIDIA CUDA, Miniconda, Claude Desktop, JupyterLab, Upscayl.",
+      "packages": ["ollama", "cursor-ai", "windsurf-ide", "lm-studio", "nvidia-cuda", "miniconda3", "claude-desktop", "jupyterlab-desktop", "upscayl"],
+      "tweaks": ["enable-wsl", "ultimate-performance", "show-extensions"]
     }
   ]
 }

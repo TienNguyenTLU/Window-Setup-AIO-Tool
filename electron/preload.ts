@@ -43,12 +43,13 @@ const aioAPI: AioAPI = {
   uninstallApp: (appIdOrName: string) =>
     ipcRenderer.invoke("uninstaller:uninstall", appIdOrName),
 
-  scanDesktop: () => ipcRenderer.invoke("cleaner:scan-desktop"),
-  cleanDesktop: (filePaths: string[], action: "archive" | "delete") =>
-    ipcRenderer.invoke("cleaner:clean-desktop", filePaths, action),
   scanTempCaches: () => ipcRenderer.invoke("cleaner:scan-temp"),
   cleanTempCaches: (options: { cleanUserTemp?: boolean; cleanSysTemp?: boolean; cleanWinGet?: boolean; cleanChoco?: boolean; emptyRecycleBin?: boolean }) =>
     ipcRenderer.invoke("cleaner:clean-temp", options),
+  runDiskCleanup: () => ipcRenderer.invoke("cleaner:run-disk-cleanup"),
+  createRestorePoint: (description?: string) =>
+    ipcRenderer.invoke("cleaner:create-restore-point", description),
+  openRestoreGui: () => ipcRenderer.invoke("cleaner:open-restore-gui"),
 
   getSystemStatus: (): Promise<SystemStatus> =>
     ipcRenderer.invoke("system:get-status"),

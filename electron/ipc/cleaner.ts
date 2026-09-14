@@ -1,48 +1,14 @@
 import { ipcMain } from "electron";
 import {
-  scanDesktop,
-  cleanDesktopFiles,
   scanTempCaches,
   cleanTempCaches,
+  launchDiskCleanup,
+  createRestorePoint,
+  openSystemRestoreGui,
 } from "../services/cleaner";
 import { LogEntry } from "../../app/types/aio";
 
 export function registerCleanerIPC(): void {
-  ipcMain.handle("cleaner:scan-desktop", async () => {
-    return scanDesktop();
-  });
-
-  ipcMain.handle(
-    "cleaner:clean-desktop",
-    async (
-      event,
-      filePaths: string[],
-      action: "archive" | "delete"
-    ): Promise<{ success: boolean; affectedCount: number; destinationFolder?: string }> => {
-      sendLog(
-        event,
-        `[Cleaner] Bắt đầu dọn dẹp ${filePaths.length} mục trên Desktop (Chế độ: ${
-          action === "archive" ? "Lưu trữ vào thư mục" : "Xóa"
-        })...`,
-        "info"
-      );
-
-      const res = await cleanDesktopFiles(filePaths, action);
-      if (res.success) {
-        sendLog(
-          event,
-          `[Cleaner] ✅ Đã xử lý ${res.affectedCount} mục trên Desktop.${
-            res.destinationFolder ? ` Đã chuyển vào: ${res.destinationFolder}` : ""
-          }`,
-          "success"
-        );
-      } else {
-        sendLog(event, `[Cleaner] ❌ Không thể xử lý các file Desktop.`, "error");
-      }
-      return res;
-    }
-  );
-
   ipcMain.handle("cleaner:scan-temp", async () => {
     return scanTempCaches();
   });
@@ -69,6 +35,39 @@ export function registerCleanerIPC(): void {
       return success;
     }
   );
+
+  ipcMain.handle("cleaner:run-disk-cleanup", async (event): Promise<boolean> => {
+    sendLog(event, "[Disk Cleanup] Đang khởi chạy Windows Disk Cleanup (cleanmgr.exe)...", "info");
+    const ok = launchDiskCleanup();
+    if (ok) {
+      sendLog(event, "[Disk Cleanup] ✅ Đã mở công cụ Windows Disk Cleanup trên màn hình.", "success");
+    } else {
+      sendLog(event, "[Disk Cleanup] ❌ Không thể khởi chạy cleanmgr.exe", "error");
+    }
+    return ok;
+  });
+
+  ipcMain.handle(
+    "cleaner:create-restore-point",
+    async (event, description: string = "AIO-Tool Setup Checkpoint"): Promise<boolean> => {
+      const ok = await createRestorePoint(description, {
+        onStdout: (data) => sendLog(event, data.trim(), "info"),
+        onStderr: (data) => sendLog(event, data.trim(), "warn"),
+      });
+      return ok;
+    }
+  );
+
+  ipcMain.handle("cleaner:open-restore-gui", async (event): Promise<boolean> => {
+    sendLog(event, "[Restore Point] Đang mở giao diện Windows System Restore (rstrui.exe)...", "info");
+    const ok = openSystemRestoreGui();
+    if (ok) {
+      sendLog(event, "[Restore Point] ✅ Đã mở cửa sổ khôi phục hệ thống Windows.", "success");
+    } else {
+      sendLog(event, "[Restore Point] ❌ Không thể mở rstrui.exe", "error");
+    }
+    return ok;
+  });
 }
 
 function sendLog(

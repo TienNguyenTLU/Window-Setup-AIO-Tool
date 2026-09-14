@@ -3,28 +3,18 @@
 import React, { useEffect, useState } from "react";
 import {
   Sparkles,
-  FolderArchive,
-  Trash2,
   HardDrive,
   RefreshCw,
   CheckCircle2,
   AlertCircle,
-  FileCode,
-  Image as ImageIcon,
-  Folder,
-  Archive,
-  Link,
   Loader2,
+  ShieldCheck,
+  RotateCcw,
+  ExternalLink,
 } from "lucide-react";
-import { DesktopItemInfo, DesktopScanResult, TempScanResult } from "../types/aio";
+import { TempScanResult } from "../types/aio";
 
 export function DesktopCleanerView() {
-  const [desktopData, setDesktopData] = useState<DesktopScanResult | null>(null);
-  const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
-  const [desktopAction, setDesktopAction] = useState<"archive" | "delete">("archive");
-  const [isScanningDesktop, setIsScanningDesktop] = useState(false);
-  const [isCleaningDesktop, setIsCleaningDesktop] = useState(false);
-
   // System Temp State
   const [tempData, setTempData] = useState<TempScanResult | null>(null);
   const [isScanningTemp, setIsScanningTemp] = useState(false);
@@ -37,24 +27,12 @@ export function DesktopCleanerView() {
     emptyRecycleBin: true,
   });
 
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  // Disk Cleanup & Restore Point State
+  const [isRunningCleanmgr, setIsRunningCleanmgr] = useState(false);
+  const [restorePointDesc, setRestorePointDesc] = useState("AIO-Tool Setup Checkpoint");
+  const [isCreatingRestorePoint, setIsCreatingRestorePoint] = useState(false);
 
-  // Scan desktop
-  const handleScanDesktop = async () => {
-    if (!window.aio?.scanDesktop) return;
-    setIsScanningDesktop(true);
-    setMessage(null);
-    try {
-      const res = await window.aio.scanDesktop();
-      setDesktopData(res);
-      // Select all by default
-      setSelectedPaths(res.items.map((i) => i.fullPath));
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsScanningDesktop(false);
-    }
-  };
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Scan system temp
   const handleScanTemp = async () => {
@@ -72,14 +50,8 @@ export function DesktopCleanerView() {
 
   useEffect(() => {
     let isMounted = true;
-    if (typeof window !== "undefined") {
-      window.aio?.scanDesktop().then((res) => {
-        if (isMounted && res) {
-          setDesktopData(res);
-          setSelectedPaths(res.items.map((i) => i.fullPath));
-        }
-      });
-      window.aio?.scanTempCaches().then((res) => {
+    if (typeof window !== "undefined" && window.aio?.scanTempCaches) {
+      window.aio.scanTempCaches().then((res) => {
         if (isMounted && res) {
           setTempData(res);
         }
@@ -89,49 +61,6 @@ export function DesktopCleanerView() {
       isMounted = false;
     };
   }, []);
-
-  // Toggle selection
-  const togglePath = (fullPath: string) => {
-    setSelectedPaths((prev) =>
-      prev.includes(fullPath) ? prev.filter((p) => p !== fullPath) : [...prev, fullPath]
-    );
-  };
-
-  const toggleSelectAll = () => {
-    if (!desktopData) return;
-    if (selectedPaths.length === desktopData.items.length) {
-      setSelectedPaths([]);
-    } else {
-      setSelectedPaths(desktopData.items.map((i) => i.fullPath));
-    }
-  };
-
-  // Clean desktop
-  const handleCleanDesktop = async () => {
-    if (!window.aio?.cleanDesktop || selectedPaths.length === 0) return;
-    setIsCleaningDesktop(true);
-    setMessage(null);
-    try {
-      const res = await window.aio.cleanDesktop(selectedPaths, desktopAction);
-      if (res.success) {
-        setMessage({
-          type: "success",
-          text: `Đã xử lý ${res.affectedCount} mục trên Desktop.${
-            res.destinationFolder ? ` Các file đã được gom vào thư mục: ${res.destinationFolder}` : ""
-          }`,
-        });
-        // Re-scan
-        await handleScanDesktop();
-      } else {
-        setMessage({ type: "error", text: "Dọn dẹp Desktop thất bại." });
-      }
-    } catch (err: unknown) {
-      const errMsg = err instanceof Error ? err.message : String(err);
-      setMessage({ type: "error", text: `Lỗi: ${errMsg || "Không thể dọn dẹp"}` });
-    } finally {
-      setIsCleaningDesktop(false);
-    }
-  };
 
   // Clean temp
   const handleCleanTemp = async () => {
@@ -157,27 +86,70 @@ export function DesktopCleanerView() {
     }
   };
 
+  // Run cleanmgr.exe
+  const handleRunDiskCleanup = async () => {
+    if (!window.aio?.runDiskCleanup) return;
+    setIsRunningCleanmgr(true);
+    setMessage(null);
+    try {
+      const ok = await window.aio.runDiskCleanup();
+      if (ok) {
+        setMessage({
+          type: "success",
+          text: "Đã khởi chạy công cụ Windows Disk Cleanup (cleanmgr.exe) trên màn hình.",
+        });
+      } else {
+        setMessage({
+          type: "error",
+          text: "Không thể khởi chạy Disk Cleanup. Hãy kiểm tra quyền hệ thống.",
+        });
+      }
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      setMessage({ type: "error", text: `Lỗi: ${errMsg}` });
+    } finally {
+      setIsRunningCleanmgr(false);
+    }
+  };
+
+  // Create Restore Point
+  const handleCreateRestorePoint = async () => {
+    if (!window.aio?.createRestorePoint) return;
+    setIsCreatingRestorePoint(true);
+    setMessage(null);
+    try {
+      const ok = await window.aio.createRestorePoint(restorePointDesc);
+      if (ok) {
+        setMessage({
+          type: "success",
+          text: `Đã tạo thành công điểm khôi phục hệ thống: "${restorePointDesc}"!`,
+        });
+      } else {
+        setMessage({
+          type: "error",
+          text: "Tạo Restore Point thất bại. Hãy đảm bảo app đang chạy với quyền Administrator và System Protection đã được bật.",
+        });
+      }
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      setMessage({ type: "error", text: `Lỗi: ${errMsg}` });
+    } finally {
+      setIsCreatingRestorePoint(false);
+    }
+  };
+
+  // Open rstrui.exe
+  const handleOpenRestoreGui = async () => {
+    if (!window.aio?.openRestoreGui) return;
+    await window.aio.openRestoreGui();
+  };
+
   const formatBytes = (bytes: number) => {
     if (bytes === 0) return "0 Bytes";
     const k = 1024;
     const sizes = ["Bytes", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
-  };
-
-  const getItemIcon = (type: DesktopItemInfo["type"]) => {
-    switch (type) {
-      case "shortcut":
-        return <Link className="w-4 h-4 text-blue-500" />;
-      case "installer":
-        return <FileCode className="w-4 h-4 text-amber-500" />;
-      case "archive":
-        return <Archive className="w-4 h-4 text-purple-500" />;
-      case "screenshot":
-        return <ImageIcon className="w-4 h-4 text-emerald-500" />;
-      case "folder":
-        return <Folder className="w-4 h-4 text-slate-400" />;
-    }
   };
 
   return (
@@ -190,27 +162,22 @@ export function DesktopCleanerView() {
           </div>
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Dọn Dẹp Desktop & Hệ Thống (Desktop Cleaner)
+              Dọn Dẹp Hệ Thống & Điểm Khôi Phục (System Cleaner & Restore)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Gọn gàng màn hình chính, gom phím tắt, file tải về và dọn sạch bộ nhớ đệm tạm thời.
+              Quét sạch bộ nhớ tạm, giải phóng ổ đĩa với Windows Disk Cleanup và tạo Restore Point an toàn.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => {
-              handleScanDesktop();
-              handleScanTemp();
-            }}
-            disabled={isScanningDesktop || isScanningTemp}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isScanningDesktop || isScanningTemp ? "animate-spin" : ""}`} />
-            <span>Quét lại toàn bộ</span>
-          </button>
-        </div>
+        <button
+          onClick={handleScanTemp}
+          disabled={isScanningTemp}
+          className="self-start md:self-auto px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isScanningTemp ? "animate-spin" : ""}`} />
+          <span>Quét lại rác</span>
+        </button>
       </div>
 
       {/* Message Notification */}
@@ -231,133 +198,16 @@ export function DesktopCleanerView() {
         </div>
       )}
 
-      {/* Grid: Desktop Cleaner + System Temp Cleaner */}
+      {/* Cards Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Card 1: Desktop Organizer */}
+        {/* Card 1: Dọn Dẹp Rác & Bộ Nhớ Tạm */}
         <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FolderArchive className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Dọn dẹp Màn hình Desktop
-                </h3>
-              </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-semibold">
-                {desktopData?.items.length || 0} mục ({formatBytes(desktopData?.totalSizeBytes || 0)})
-              </span>
-            </div>
-
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Đường dẫn: <span className="font-mono text-slate-700 dark:text-slate-300 text-[11px]">{desktopData?.desktopPath}</span>
-            </p>
-
-            {/* Action Radio */}
-            <div className="flex items-center gap-4 pt-1">
-              <label className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                <input
-                  type="radio"
-                  name="desktopAction"
-                  checked={desktopAction === "archive"}
-                  onChange={() => setDesktopAction("archive")}
-                  className="text-blue-600"
-                />
-                <span className="font-medium">Lưu trữ vào thư mục AIO_Archive</span>
-              </label>
-              <label className="flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400 cursor-pointer">
-                <input
-                  type="radio"
-                  name="desktopAction"
-                  checked={desktopAction === "delete"}
-                  onChange={() => setDesktopAction("delete")}
-                  className="text-rose-600"
-                />
-                <span className="font-medium">Xóa mục đã chọn</span>
-              </label>
-            </div>
-
-            {/* Items List */}
-            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-              <div className="bg-slate-50 dark:bg-slate-900 px-3 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                <button
-                  onClick={toggleSelectAll}
-                  className="hover:text-slate-900 dark:hover:text-white font-medium"
-                >
-                  {selectedPaths.length === (desktopData?.items.length || 0) ? "Bỏ chọn tất cả" : "Chọn tất cả"}
-                </button>
-                <span>Đã chọn: {selectedPaths.length}</span>
-              </div>
-
-              <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 p-1">
-                {isScanningDesktop ? (
-                  <div className="py-8 text-center text-slate-400 text-xs flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
-                    Đang quét Desktop...
-                  </div>
-                ) : (desktopData?.items.length || 0) === 0 ? (
-                  <div className="py-8 text-center text-slate-400 text-xs">
-                    Màn hình Desktop của bạn đang rất gọn gàng!
-                  </div>
-                ) : (
-                  desktopData?.items.map((item) => {
-                    const isChecked = selectedPaths.includes(item.fullPath);
-                    return (
-                      <div
-                        key={item.fullPath}
-                        onClick={() => togglePath(item.fullPath)}
-                        className={`p-2 flex items-center justify-between gap-2 text-xs rounded-lg cursor-pointer transition-colors ${
-                          isChecked
-                            ? "bg-blue-50/60 dark:bg-blue-950/30 text-slate-900 dark:text-slate-100"
-                            : "hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-600 dark:text-slate-400"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => {}}
-                            className="rounded text-blue-600"
-                          />
-                          {getItemIcon(item.type)}
-                          <span className="truncate text-xs font-medium">{item.name}</span>
-                        </div>
-                        <span className="font-mono text-[10px] text-slate-400 shrink-0">
-                          {formatBytes(item.sizeBytes)}
-                        </span>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          </div>
-
-          <button
-            onClick={handleCleanDesktop}
-            disabled={isCleaningDesktop || selectedPaths.length === 0}
-            className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm disabled:opacity-50"
-          >
-            {isCleaningDesktop ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : desktopAction === "archive" ? (
-              <FolderArchive className="w-4 h-4" />
-            ) : (
-              <Trash2 className="w-4 h-4" />
-            )}
-            <span>
-              {desktopAction === "archive" ? "Gom dọn dẹp Desktop ngay" : "Xóa các mục đã chọn"}
-            </span>
-          </button>
-        </div>
-
-        {/* Card 2: System Temp & Package Cache Cleaner */}
-        <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <HardDrive className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Dọn Dẹp Rác & Bộ Nhớ Tạm
+                  Dọn Dẹp Bộ Nhớ Tạm (%TEMP%)
                 </h3>
               </div>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -365,8 +215,8 @@ export function DesktopCleanerView() {
               </span>
             </div>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Xóa các file tạm thời trong quá trình sử dụng và các bản tải về của package manager.
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Xóa các file tạm thời sinh ra trong quá trình sử dụng và các bản tải về của WinGet / Chocolatey.
             </p>
 
             {/* Checkbox Options */}
@@ -396,7 +246,7 @@ export function DesktopCleanerView() {
                     }
                     className="rounded text-emerald-600"
                   />
-                  <span className="text-slate-700 dark:text-slate-300 font-medium">Thư mục tạm hệ thống (C:\Windows\Temp)</span>
+                  <span className="text-slate-700 dark:text-slate-300 font-medium">Thư mục tạm Windows (C:\Windows\Temp)</span>
                 </div>
                 <span className="font-mono text-slate-400 text-[11px]">{formatBytes(tempData?.systemTempBytes || 0)}</span>
               </label>
@@ -411,7 +261,7 @@ export function DesktopCleanerView() {
                     }
                     className="rounded text-emerald-600"
                   />
-                  <span className="text-slate-700 dark:text-slate-300 font-medium">Bộ nhớ đệm cài đặt WinGet</span>
+                  <span className="text-slate-700 dark:text-slate-300 font-medium">Cache cài đặt WinGet</span>
                 </div>
                 <span className="font-mono text-slate-400 text-[11px]">{formatBytes(tempData?.wingetCacheBytes || 0)}</span>
               </label>
@@ -426,7 +276,7 @@ export function DesktopCleanerView() {
                     }
                     className="rounded text-emerald-600"
                   />
-                  <span className="text-slate-700 dark:text-slate-300 font-medium">Bộ nhớ đệm cài đặt Chocolatey</span>
+                  <span className="text-slate-700 dark:text-slate-300 font-medium">Cache cài đặt Chocolatey</span>
                 </div>
                 <span className="font-mono text-slate-400 text-[11px]">{formatBytes(tempData?.chocoCacheBytes || 0)}</span>
               </label>
@@ -460,6 +310,108 @@ export function DesktopCleanerView() {
             )}
             <span>Dọn dẹp rác hệ thống ngay</span>
           </button>
+        </div>
+
+        {/* Card 2: Công Cụ Windows Disk Cleanup */}
+        <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <HardDrive className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Windows Disk Cleanup (cleanmgr.exe)
+                </h3>
+              </div>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-semibold">
+                Tiện ích gốc Windows
+              </span>
+            </div>
+
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Khởi chạy công cụ dọn dẹp ổ đĩa chuyên sâu của Microsoft để quét và xóa các bản cập nhật Windows Update cũ, file dump lỗi hệ thống, DirectX Shader Cache và Delivery Optimization Files.
+            </p>
+
+            <div className="p-3.5 bg-blue-50/50 dark:bg-blue-950/20 rounded-xl border border-blue-100 dark:border-blue-900/40 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+              <div className="font-semibold text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-blue-500" />
+                Khả năng giải phóng vượt trội:
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Disk Cleanup có thể giải phóng từ 2GB đến 20GB dung lượng từ thư mục `Windows.old` và các file cập nhật Windows Update tích lũy.
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={handleRunDiskCleanup}
+            disabled={isRunningCleanmgr}
+            className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm disabled:opacity-50"
+          >
+            {isRunningCleanmgr ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <HardDrive className="w-4 h-4" />
+            )}
+            <span>Mở Windows Disk Cleanup (Ổ C:)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Card 3: System Restore Point */}
+      <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800/60 flex items-center justify-center text-purple-600 dark:text-purple-400">
+              <RotateCcw className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Tạo Điểm Khôi Phục Hệ Thống (System Restore Point)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Lưu lại trạng thái an toàn của Windows để có thể phục hồi nếu xảy ra lỗi phần mềm hoặc xung đột driver.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+          <div className="md:col-span-2">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Tên mô tả điểm khôi phục:
+            </label>
+            <input
+              type="text"
+              value={restorePointDesc}
+              onChange={(e) => setRestorePointDesc(e.target.value)}
+              placeholder="Nhập tên điểm khôi phục..."
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+            />
+          </div>
+
+          <div className="flex items-end gap-2">
+            <button
+              onClick={handleCreateRestorePoint}
+              disabled={isCreatingRestorePoint}
+              className="flex-1 py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm disabled:opacity-50 h-[38px]"
+            >
+              {isCreatingRestorePoint ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <ShieldCheck className="w-4 h-4" />
+              )}
+              <span>{isCreatingRestorePoint ? "Đang tạo..." : "Tạo Restore Point"}</span>
+            </button>
+
+            <button
+              onClick={handleOpenRestoreGui}
+              title="Mở giao diện Windows System Restore (rstrui.exe)"
+              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors h-[38px]"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Phục hồi (rstrui)</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
