@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   },
   // Ensure trailing slash for consistent static page generation
   trailingSlash: true,
+  assetPrefix:
+    process.env.NODE_ENV === "development"
+      ? `http://${process.env.TAURI_DEV_HOST || "localhost"}:3000`
+      : undefined,
 };
 
 export default nextConfig;

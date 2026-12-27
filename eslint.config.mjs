@@ -11,7 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
-    "dist-electron/**",
+    "src-tauri/target/**",
     "dist-release/**",
     "next-env.d.ts",
   ]),

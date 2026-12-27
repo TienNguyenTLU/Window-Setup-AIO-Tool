@@ -59,7 +59,7 @@ export const useAioStore = create<AioState>((set, get) => ({
   isInstalling: false,
   logs: [],
   systemStatus: null,
-  theme: "dark",
+  theme: "light",
   isTerminalOpen: true,
   installedPackageIds: [],
 
@@ -210,6 +210,9 @@ export const useAioStore = create<AioState>((set, get) => ({
           document.documentElement.classList.remove("dark");
         }
         set({ theme: saved });
+      } else {
+        document.documentElement.classList.remove("dark");
+        set({ theme: "light" });
       }
     }
   },

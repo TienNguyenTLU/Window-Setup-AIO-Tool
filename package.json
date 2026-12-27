@@ -4,18 +4,12 @@
   "description": "Windows Quick Setup Tool (AIO-Tool) for automated software and system setup",
   "author": "AIO Team",
   "private": true,
-  "main": "dist-electron/main.js",
   "scripts": {
-    "dev": "concurrently -k -n next,esbuild,electron -c blue,yellow,magenta \"npm run dev:renderer\" \"npm run build:electron:watch\" \"npm run dev:electron\"",
+    "dev": "tauri dev",
     "dev:renderer": "next dev",
-    "dev:electron": "wait-on tcp:3000 && cross-env NODE_ENV=development electron .",
-    "build": "npm run build:renderer && npm run build:electron",
+    "build": "tauri build",
     "build:renderer": "next build",
-    "build:electron": "node ./scripts/build-electron.mjs",
-    "build:electron:watch": "node ./scripts/build-electron.mjs --watch",
-    "start:electron": "cross-env NODE_ENV=production electron .",
-    "pack": "npm run build && electron-builder --dir",
-    "dist": "npm run build && electron-builder",
+    "tauri": "tauri",
     "lint": "eslint"
   },
   "dependencies": {
@@ -25,22 +19,18 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "tailwind-merge": "^3.7.0",
-    "zustand": "^5.0.15"
+    "zustand": "^5.0.15",
+    "@tauri-apps/api": "^2.8.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "concurrently": "^10.0.5",
-    "cross-env": "^10.1.0",
-    "electron": "^44.3.0",
-    "electron-builder": "^26.15.3",
-    "esbuild": "^0.28.2",
+    "@tauri-apps/cli": "^2.8.4",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "wait-on": "^9.1.0"
+    "typescript": "^5"
   }
 }

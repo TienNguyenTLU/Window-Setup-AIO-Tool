@@ -120,7 +120,7 @@ export interface InstallResult {
 }
 
 /**
- * Public API exposed via Electron contextBridge: window.aio
+ * Public API exposed to the renderer by the Tauri bridge: window.aio
  */
 export interface AioAPI {
   // Catalog APIs

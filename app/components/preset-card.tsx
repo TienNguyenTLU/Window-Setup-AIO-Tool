@@ -1,60 +1,21 @@
 "use client";
 
-import React from "react";
 import { PresetProfile } from "../types/aio";
 import { useAioStore } from "../stores/use-aio-store";
-import { Sparkles, Check } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 
 export function PresetCards() {
   const { catalog, applyPreset, selectedPackageIds } = useAioStore();
-
-  if (!catalog?.presets || catalog.presets.length === 0) return null;
-
-  return (
-    <div className="space-y-2 mb-6">
-      <div className="flex items-center gap-2">
-        <Sparkles className="w-4 h-4 text-amber-500" />
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Cấu hình nhanh (Presets)
-        </h2>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {catalog.presets.map((preset: PresetProfile) => {
-          const isFullyApplied = preset.packages.every((pkgId) =>
-            selectedPackageIds.includes(pkgId)
-          );
-
-          return (
-            <button
-              key={preset.id}
-              onClick={() => applyPreset(preset)}
-              className={`p-3 text-left rounded-xl border transition-all duration-200 ${
-                isFullyApplied
-                  ? "bg-blue-50/80 dark:bg-blue-950/30 border-blue-400 dark:border-blue-600 shadow-sm"
-                  : "bg-white dark:bg-[#131B2E] border-slate-200 dark:border-[#1E293B] hover:border-blue-300 dark:hover:border-slate-700"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="font-semibold text-xs text-slate-900 dark:text-slate-100">
-                  {preset.name}
-                </span>
-                {isFullyApplied && (
-                  <span className="p-0.5 rounded-full bg-blue-500 text-white">
-                    <Check className="w-3 h-3" />
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                {preset.description}
-              </p>
-              <div className="mt-2 text-[10px] text-blue-600 dark:text-blue-400 font-medium">
-                {preset.packages.length} gói phần mềm
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+  if (!catalog?.presets.length) return null;
+  return <section className="mb-8">
+    <div className="mb-3 flex items-center justify-between"><div><h2 className="text-[14px] font-semibold text-slate-900 dark:text-white">Bắt đầu nhanh</h2><p className="mt-1 text-[11px] text-slate-400">Chọn cấu hình phù hợp, danh sách phần mềm sẽ được thêm vào hàng đợi.</p></div><Sparkles aria-hidden="true" className="h-4 w-4 text-sky-700 dark:text-sky-300" /></div>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{catalog.presets.map((preset: PresetProfile) => {
+      const applied = preset.packages.every((id) => selectedPackageIds.includes(id));
+      return <button key={preset.id} type="button" aria-pressed={applied} onClick={() => applyPreset(preset)} className={`min-h-[118px] rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${applied ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40" : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-slate-700"}`}>
+        <span className="flex items-start justify-between gap-3"><span className="text-[12px] font-semibold leading-5 text-slate-900 dark:text-white">{preset.name}</span>{applied && <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />}</span>
+        <span className="mt-2 block line-clamp-2 text-[10px] leading-[1.6] text-slate-500 dark:text-slate-400">{preset.description}</span>
+        <span className="mt-3 block text-[10px] font-medium text-sky-800 dark:text-sky-300">{preset.packages.length} phần mềm</span>
+      </button>;
+    })}</div>
+  </section>;
 }
