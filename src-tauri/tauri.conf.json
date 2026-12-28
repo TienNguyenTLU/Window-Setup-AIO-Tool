@@ -3,12 +3,7 @@
   "productName": "Windows Quick Setup Tool",
   "version": "0.2.0",
   "identifier": "com.aio.windowsquicksetuptool",
-  "build": {
-    "beforeDevCommand": "npm run dev:renderer",
-    "beforeBuildCommand": "npm run build:renderer",
-    "devUrl": "http://localhost:3000",
-    "frontendDist": "../out"
-  },
+  "build": {},
   "app": {
     "windows": [
       {
@@ -29,7 +24,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "icon": ["../app/favicon.ico"],
+    "icon": ["icons/favicon.ico"],
     "shortDescription": "Windows setup and maintenance utility",
     "category": "Utility",
     "windows": {
