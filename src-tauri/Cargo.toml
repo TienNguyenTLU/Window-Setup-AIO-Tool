@@ -1,19 +1,26 @@
 [package]
-name = "windows-setup-aio"
-version = "0.2.0"
-description = "Windows Quick Setup Tool"
-authors = ["AIO Team"]
+name = "windows-utility"
+version = "0.1.0"
+description = "Windows Utility Desktop Tool (Tauri 2 + Rust + tauri-specta)"
+authors = ["Window Utility Team"]
 edition = "2021"
 
 [lib]
-name = "windows_setup_aio_lib"
+name = "windows_utility_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["specta"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", features = ["json"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+specta = { version = "=2.0.0-rc.29", features = ["derive", "function"] }
+specta-typescript = "=0.0.16"
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+
+[dev-dependencies]
+tempfile = "3"

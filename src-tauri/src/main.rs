@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    windows_setup_aio_lib::run();
+    windows_utility_lib::run();
 }

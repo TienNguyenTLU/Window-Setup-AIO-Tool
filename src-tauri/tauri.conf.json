@@ -1,20 +1,24 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Windows Quick Setup Tool",
-  "version": "0.2.0",
-  "identifier": "com.aio.windowsquicksetuptool",
-  "build": {},
+  "productName": "Windows Utility",
+  "version": "0.1.0",
+  "identifier": "com.winutil.app",
+  "build": {
+    "beforeDevCommand": "npm run dev:web",
+    "beforeBuildCommand": "npm run build:web",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "Windows Quick Setup Tool",
-        "width": 1320,
-        "height": 860,
-        "minWidth": 980,
-        "minHeight": 680,
-        "center": true,
-        "backgroundColor": "#F4F6F8"
+        "title": "Windows Utility",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "center": true
       }
     ],
     "security": {
@@ -22,15 +26,10 @@
     }
   },
   "bundle": {
-    "active": true,
+    "active": false,
     "targets": ["nsis"],
-    "icon": ["icons/favicon.ico"],
+    "icon": ["icons/icon.ico"],
     "shortDescription": "Windows setup and maintenance utility",
-    "category": "Utility",
-    "windows": {
-      "nsis": {
-        "installMode": "currentUser"
-      }
-    }
+    "category": "Utility"
   }
 }
