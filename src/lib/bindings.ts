@@ -7,6 +7,7 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	getCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<Catalog_Serialize>("get_catalog", undefined, options),
+	queryPackages: (query: PackageQuery_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PackagePage_Serialize>("query_packages", { query }, options),
 	syncCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<SyncCatalogResult_Serialize>("sync_catalog", undefined, options),
 	getSystemStatus: (options?: InvokeOptions) => __TAURI_INVOKE<SystemStatus_Serialize>("get_system_status", undefined, options),
 	openExternal: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_external", { url }, options),
@@ -26,6 +27,7 @@ export const commands = {
 	resetWinsock: (options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("reset_winsock", undefined, options),
 	testPing: (host: string, options?: InvokeOptions) => __TAURI_INVOKE<number | null>("test_ping", { host }, options),
 	listInstalledApps: (options?: InvokeOptions) => __TAURI_INVOKE<InstalledApp[]>("list_installed_apps", undefined, options),
+	queryInstalledApps: (query: AppQuery_Deserialize, forceRefresh: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<InstalledAppsPage>("query_installed_apps", { query, forceRefresh }, options),
 	uninstallApp: (appId: string, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("uninstall_app", { appId }, options),
 	scanTempCaches: (options?: InvokeOptions) => __TAURI_INVOKE<TempScanResult>("scan_temp_caches", undefined, options),
 	cleanTempCaches: (options: CleanCacheOptions_Deserialize, _options?: InvokeOptions) => __TAURI_INVOKE<CleanCacheResult>("clean_temp_caches", { options }, _options),
@@ -37,6 +39,10 @@ export const commands = {
 	getRecentLogs: (limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<LogEvent_Serialize[]>("get_recent_logs", { limit }, options),
 	clearLogs: (options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("clear_logs", undefined, options),
 	getInstallHistory: (limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<InstallHistoryEntry_Serialize[]>("get_install_history", { limit }, options),
+	upsertPackage: (_package: PackageItem_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("upsert_package", { package: _package }, options),
+	deletePackage: (packageId: string, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("delete_package", { packageId }, options),
+	upsertPreset: (preset: PresetItem_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("upsert_preset", { preset }, options),
+	deletePreset: (presetId: string, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("delete_preset", { presetId }, options),
 };
 
 /** Built-in Tauri events */
@@ -81,6 +87,22 @@ export type ActionResult = {
 	message: string,
 };
 
+export type AppQuery = AppQuery_Serialize | AppQuery_Deserialize;
+
+export type AppQuery_Deserialize = {
+	search?: string | null,
+	category?: string | null,
+	page?: number,
+	pageSize?: number,
+};
+
+export type AppQuery_Serialize = {
+	search: string | null,
+	category: string | null,
+	page: number,
+	pageSize: number,
+};
+
 export type BatchInstallRequest = BatchInstallRequest_Serialize | BatchInstallRequest_Deserialize;
 
 export type BatchInstallRequest_Deserialize = {
@@ -111,6 +133,11 @@ export type Catalog_Serialize = {
 	packages: PackageItem_Serialize[],
 	tweaks: TweakItem_Serialize[],
 	presets: PresetItem_Serialize[],
+};
+
+export type CategoryCount = {
+	name: string,
+	count: number,
 };
 
 export type CleanCacheOptions = CleanCacheOptions_Serialize | CleanCacheOptions_Deserialize;
@@ -169,6 +196,16 @@ export type InstalledApp = {
 	name: string,
 	version: string,
 	source: string,
+};
+
+export type InstalledAppsPage = {
+	items: InstalledApp[],
+	total: number,
+	page: number,
+	pageSize: number,
+	totalPages: number,
+	categories: CategoryCount[],
+	cached: boolean,
 };
 
 export type LogEvent = LogEvent_Serialize | LogEvent_Deserialize;
@@ -230,6 +267,42 @@ export type PackageItem_Serialize = {
 	chocoId: string | null,
 	preferredSource: string | null,
 	silentArgs: string | null,
+};
+
+export type PackagePage = PackagePage_Serialize | PackagePage_Deserialize;
+
+export type PackagePage_Deserialize = {
+	items: PackageItem_Deserialize[],
+	total: number,
+	page: number,
+	pageSize: number,
+	totalPages: number,
+	categories: CategoryCount[],
+};
+
+export type PackagePage_Serialize = {
+	items: PackageItem_Serialize[],
+	total: number,
+	page: number,
+	pageSize: number,
+	totalPages: number,
+	categories: CategoryCount[],
+};
+
+export type PackageQuery = PackageQuery_Serialize | PackageQuery_Deserialize;
+
+export type PackageQuery_Deserialize = {
+	search?: string | null,
+	category?: string | null,
+	page?: number,
+	pageSize?: number,
+};
+
+export type PackageQuery_Serialize = {
+	search: string | null,
+	category: string | null,
+	page: number,
+	pageSize: number,
 };
 
 export type PresetItem = PresetItem_Serialize | PresetItem_Deserialize;

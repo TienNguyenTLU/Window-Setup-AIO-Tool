@@ -6,7 +6,7 @@ pub mod types;
 
 use crate::{
     db::Database,
-    types::{Catalog, LogEvent},
+    types::{Catalog, InstalledApp, LogEvent},
 };
 use specta_typescript::Typescript;
 use std::{
@@ -21,6 +21,7 @@ use tauri_specta::{collect_commands, Builder};
 
 pub struct AppState {
     catalog: RwLock<Catalog>,
+    apps_cache: RwLock<Option<Vec<InstalledApp>>>,
     pub db: Database,
     pub http: reqwest::Client,
     pub batch_running: AtomicBool,
@@ -36,11 +37,30 @@ impl AppState {
             .unwrap_or_default();
         Self {
             catalog: RwLock::new(catalog),
+            apps_cache: RwLock::new(None),
             db,
             http,
             batch_running: AtomicBool::new(false),
             cancel_install: AtomicBool::new(false),
             log_seq: AtomicU64::new(0),
+        }
+    }
+
+    pub fn get_apps_cache(&self) -> Option<Vec<InstalledApp>> {
+        self.apps_cache.read().ok().and_then(|g| g.clone())
+    }
+
+    pub fn set_apps_cache(&self, apps: Vec<InstalledApp>) {
+        if let Ok(mut guard) = self.apps_cache.write() {
+            *guard = Some(apps);
+        }
+    }
+
+    pub fn remove_cached_app(&self, app_id: &str) {
+        if let Ok(mut guard) = self.apps_cache.write() {
+            if let Some(list) = guard.as_mut() {
+                list.retain(|a| !a.id.eq_ignore_ascii_case(app_id));
+            }
         }
     }
 
@@ -55,6 +75,12 @@ impl AppState {
         if let Ok(mut guard) = self.catalog.write() {
             *guard = value;
         }
+    }
+
+    pub fn reload_catalog_from_db(&self) -> Catalog {
+        let loaded = self.db.load_catalog().ok().flatten().unwrap_or_default();
+        self.set_catalog(loaded.clone());
+        loaded
     }
 
     pub fn emit_log(
@@ -92,6 +118,7 @@ impl AppState {
 pub fn create_specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         commands::get_catalog,
+        commands::query_packages,
         commands::sync_catalog,
         commands::get_system_status,
         commands::open_external,
@@ -111,6 +138,7 @@ pub fn create_specta_builder() -> Builder<tauri::Wry> {
         commands::reset_winsock,
         commands::test_ping,
         commands::list_installed_apps,
+        commands::query_installed_apps,
         commands::uninstall_app,
         commands::scan_temp_caches,
         commands::clean_temp_caches,
@@ -122,6 +150,10 @@ pub fn create_specta_builder() -> Builder<tauri::Wry> {
         commands::get_recent_logs,
         commands::clear_logs,
         commands::get_install_history,
+        commands::upsert_package,
+        commands::delete_package,
+        commands::upsert_preset,
+        commands::delete_preset,
     ])
 }
 
@@ -137,7 +169,7 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app)?;
-            let initial_catalog = catalog::load_initial_catalog(app.handle());
+            let fallback_catalog = catalog::load_initial_catalog(app.handle());
             let db = app
                 .path()
                 .app_data_dir()
@@ -147,6 +179,12 @@ pub fn run() {
                 .unwrap_or_else(|| {
                     Database::open_in_memory().expect("failed to initialize fallback SQLite DB")
                 });
+            let _ = db.seed_catalog_if_empty(&fallback_catalog);
+            let initial_catalog = db
+                .load_catalog()
+                .ok()
+                .flatten()
+                .unwrap_or(fallback_catalog);
             app.manage(AppState::new(initial_catalog, db));
             Ok(())
         })
