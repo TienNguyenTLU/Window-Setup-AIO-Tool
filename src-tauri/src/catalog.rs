@@ -1,14 +1,20 @@
-use crate::types::Catalog;
+use crate::types::{AppIcon, Catalog};
 use std::fs;
 use tauri::{AppHandle, Manager};
 
 pub const LOCAL_CATALOG_JSON: &str = include_str!("../../catalog/catalog.local.json");
+pub const LOCAL_ICONS_JSON: &str = include_str!("../../catalog/app-icons.local.json");
 pub const DEFAULT_CATALOG_URL: &str =
     "https://raw.githubusercontent.com/Windows-Setup-AIO/catalog/main/catalog.json";
 
 /// Parses the embedded bundled catalog.
 pub fn bundled_catalog() -> Catalog {
     serde_json::from_str(LOCAL_CATALOG_JSON).unwrap_or_default()
+}
+
+/// Parses the embedded Simple Icons snapshot stored in catalog/app-icons.local.json.
+pub fn bundled_icons() -> Vec<AppIcon> {
+    serde_json::from_str(LOCAL_ICONS_JSON).unwrap_or_default()
 }
 
 /// Loads cached remote catalog from app data dir if valid, otherwise falls back to bundled.

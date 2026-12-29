@@ -3,7 +3,7 @@
   import type { HTMLButtonAttributes } from "svelte/elements";
   import { cn } from "$lib/utils";
 
-  type Variant = "default" | "secondary" | "outline" | "ghost" | "destructive";
+  type Variant = "default" | "secondary" | "outline" | "ghost" | "destructive" | "success";
   type Size = "default" | "sm" | "icon";
 
   let {
@@ -25,6 +25,7 @@
     outline: "border bg-card text-foreground hover:bg-muted",
     ghost: "text-foreground hover:bg-muted",
     destructive: "bg-destructive text-destructive-foreground hover:opacity-90",
+    success: "bg-emerald-600 text-white hover:bg-emerald-700",
   };
 
   const sizes: Record<Size, string> = {

@@ -6,6 +6,7 @@ use crate::{
     },
     AppState,
 };
+use serde_json::json;
 use std::{
     collections::{BTreeMap, HashSet},
     sync::atomic::{AtomicBool, Ordering},
@@ -162,17 +163,30 @@ pub async fn install_package(
     package_id: String,
     preferred_source: Option<String>,
 ) -> InstallResult {
+    let _ = app.emit(
+        "aio:install-start",
+        json!({ "packageIds": [package_id.clone()] }),
+    );
     tauri::async_runtime::spawn_blocking(move || {
         let data = app.state::<AppState>().get_catalog();
         let Some(pkg) = data.packages.iter().find(|p| p.id == package_id).cloned() else {
+            emit_progress(&app, &package_id, "failed", 100, "Package not found");
             return InstallResult {
                 success: false,
                 already_installed: false,
                 message: "Package not found.".into(),
             };
         };
+        emit_progress(
+            &app,
+            &package_id,
+            "installing",
+            0,
+            "Preparing installation…",
+        );
         if let Some(wid) = pkg.winget_id.as_deref() {
             if installed_by_winget(wid) {
+                emit_progress(&app, &package_id, "skipped", 100, "Already installed");
                 return InstallResult {
                     success: true,
                     already_installed: true,
@@ -181,6 +195,17 @@ pub async fn install_package(
             }
         }
         let ok = run_package(&app, &pkg, preferred_source.as_deref());
+        emit_progress(
+            &app,
+            &package_id,
+            if ok { "success" } else { "failed" },
+            100,
+            if ok {
+                "Install complete"
+            } else {
+                "Install failed"
+            },
+        );
         InstallResult {
             success: ok,
             already_installed: false,
@@ -229,6 +254,10 @@ pub async fn install_batch(app: AppHandle, request: BatchInstallRequest) -> bool
         state.cancel_install.store(false, Ordering::SeqCst);
         let data = state.get_catalog();
         let total = request.package_ids.len();
+        let _ = app.emit(
+            "aio:install-start",
+            json!({ "packageIds": request.package_ids }),
+        );
         let mut success = 0u32;
         let mut failed = 0u32;
 
@@ -241,7 +270,7 @@ pub async fn install_batch(app: AppHandle, request: BatchInstallRequest) -> bool
 
         let mut installed_lower = installed_ids_lower_cached(&state, true);
 
-        for (index, id) in request.package_ids.iter().enumerate() {
+        for id in &request.package_ids {
             if state.cancel_install.load(Ordering::SeqCst) {
                 AppState::emit_log(&app, "[Queue] Installation cancelled.", "info", None);
                 break;
@@ -251,8 +280,7 @@ pub async fn install_batch(app: AppHandle, request: BatchInstallRequest) -> bool
                 emit_progress(&app, id, "failed", 0, "Package not found");
                 continue;
             };
-            let pct = (((index + 1) * 100) / total.max(1)) as i32;
-            emit_progress(&app, id, "installing", pct, "Installing…");
+            emit_progress(&app, id, "installing", 0, "Preparing installation…");
 
             let already_installed = pkg
                 .winget_id

@@ -312,3 +312,12 @@ pub struct DebloatItem {
     pub risk: String,
     pub requires_admin: bool,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AppIcon {
+    pub key: String,
+    pub slug: String,
+    pub hex: String,
+    pub svg: String,
+}

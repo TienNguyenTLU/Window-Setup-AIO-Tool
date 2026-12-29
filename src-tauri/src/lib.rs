@@ -157,6 +157,7 @@ pub fn create_specta_builder() -> Builder<tauri::Wry> {
         commands::get_recent_logs,
         commands::clear_logs,
         commands::get_install_history,
+        commands::get_app_icons,
         commands::upsert_package,
         commands::delete_package,
         commands::upsert_preset,
@@ -187,11 +188,8 @@ pub fn run() {
                     Database::open_in_memory().expect("failed to initialize fallback SQLite DB")
                 });
             let _ = db.seed_catalog_if_empty(&fallback_catalog);
-            let initial_catalog = db
-                .load_catalog()
-                .ok()
-                .flatten()
-                .unwrap_or(fallback_catalog);
+            let _ = db.seed_icons_if_empty(&catalog::bundled_icons());
+            let initial_catalog = db.load_catalog().ok().flatten().unwrap_or(fallback_catalog);
             app.manage(AppState::new(initial_catalog, db));
             Ok(())
         })

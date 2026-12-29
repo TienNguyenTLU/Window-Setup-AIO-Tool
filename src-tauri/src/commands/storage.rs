@@ -1,5 +1,5 @@
 use crate::{
-    types::{ActionResult, InstallHistoryEntry, LogEvent},
+    types::{ActionResult, AppIcon, InstallHistoryEntry, LogEvent},
     AppState,
 };
 use tauri::{AppHandle, Manager};
@@ -7,11 +7,7 @@ use tauri::{AppHandle, Manager};
 #[tauri::command]
 pub async fn get_setting(app: AppHandle, key: String) -> Option<String> {
     tauri::async_runtime::spawn_blocking(move || {
-        app.state::<AppState>()
-            .db
-            .get_setting(&key)
-            .ok()
-            .flatten()
+        app.state::<AppState>().db.get_setting(&key).ok().flatten()
     })
     .await
     .ok()
@@ -76,6 +72,18 @@ pub async fn get_install_history(app: AppHandle, limit: Option<u32>) -> Vec<Inst
         app.state::<AppState>()
             .db
             .get_install_history(limit.unwrap_or(100))
+            .unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn get_app_icons(app: AppHandle) -> Vec<AppIcon> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<AppState>()
+            .db
+            .get_all_icons()
             .unwrap_or_default()
     })
     .await

@@ -1,11 +1,15 @@
 <script lang="ts">
+  import type { AppIcon as AppIconData } from "$lib/bindings";
+
   let {
     name,
     category = "",
+    icon = null,
     size = "md",
   }: {
     name: string;
     category?: string;
+    icon?: AppIconData | null;
     size?: "sm" | "md";
   } = $props();
 
@@ -45,11 +49,24 @@
   const sizeClass = $derived(
     size === "sm" ? "h-7 w-7 text-[10px]" : "h-8 w-8 text-[11px]",
   );
+  const svgWrapClass = $derived(size === "sm" ? "h-4 w-4" : "h-4.5 w-4.5");
 </script>
 
-<div
-  class="flex shrink-0 select-none items-center justify-center rounded-md border font-semibold tracking-tight {sizeClass} {colorClass}"
-  aria-hidden="true"
->
-  {initials}
-</div>
+{#if icon}
+  <div
+    class="flex shrink-0 items-center justify-center rounded-md border bg-muted/60 {sizeClass}"
+    style="color: #{icon.hex};"
+    aria-hidden="true"
+  >
+    <span class="{svgWrapClass} block [&>svg]:h-full [&>svg]:w-full [&>svg]:fill-current">
+      {@html icon.svg}
+    </span>
+  </div>
+{:else}
+  <div
+    class="flex shrink-0 select-none items-center justify-center rounded-md border font-semibold tracking-tight {sizeClass} {colorClass}"
+    aria-hidden="true"
+  >
+    {initials}
+  </div>
+{/if}

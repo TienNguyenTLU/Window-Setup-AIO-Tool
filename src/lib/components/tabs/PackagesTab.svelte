@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import {
     commands,
+    type AppIcon as AppIconData,
     type Catalog_Serialize as Catalog,
     type CategoryCount,
     type PackageItem_Serialize as PackageItem,
@@ -13,15 +14,18 @@
   import Card from "$lib/components/ui/Card.svelte";
   import Input from "$lib/components/ui/Input.svelte";
   import VirtualList from "$lib/components/VirtualList.svelte";
+  import { Check, Download } from "lucide-svelte";
 
   let {
     catalog,
+    icons = {},
     busy = $bindable(null),
     installProgress,
     onReloadCatalog,
     addLog,
   }: {
     catalog: Catalog | null;
+    icons?: Record<string, AppIconData>;
     busy: string | null;
     installProgress: Record<string, InstallProgressEvent>;
     onReloadCatalog: () => Promise<void>;
@@ -32,6 +36,7 @@
   let selectedPkgIds = $state<Set<string>>(new Set());
   let pkgSearch = $state("");
   let pkgCategory = $state("All");
+  let packageView = $state<"available" | "installed">("available");
   let page = $state(1);
   let pageSize = $state(25);
   let total = $state(0);
@@ -75,7 +80,7 @@
   }
 
   function changePage(nextPage: number) {
-    if (nextPage < 1 || nextPage > totalPages) return;
+    if (nextPage < 1 || nextPage > visibleTotalPages) return;
     page = nextPage;
     void fetchPackages(nextPage);
   }
@@ -152,6 +157,7 @@
     busy = "batch";
     try {
       await commands.installBatch({ packageIds: ids, preferredSource: null });
+      await refreshInstalled(true);
     } catch (e) {
       addLog("error", `Batch install error: ${e}`);
     } finally {
@@ -196,6 +202,17 @@
   });
 
   const allCount = $derived(categoryCounts.reduce((acc, c) => acc + c.count, 0));
+  const filteredPackages = $derived((catalog?.packages ?? []).filter((pkg) => {
+    const installed = installedPkgIds.has(pkg.id);
+    const query = pkgSearch.trim().toLowerCase();
+    const matchesView = packageView === "installed" ? installed : !installed;
+    const matchesCategory = pkgCategory === "All" || pkg.category === pkgCategory;
+    const matchesSearch = !query || [pkg.name, pkg.id, pkg.category, pkg.wingetId ?? "", pkg.chocoId ?? ""]
+      .some((value) => value.toLowerCase().includes(query));
+    return matchesView && matchesCategory && matchesSearch;
+  }));
+  const visiblePackages = $derived(filteredPackages.slice((page - 1) * pageSize, page * pageSize));
+  const visibleTotalPages = $derived(Math.max(1, Math.ceil(filteredPackages.length / pageSize)));
 </script>
 
 <div class="flex h-full min-w-0 gap-3">
@@ -209,6 +226,18 @@
         placeholder="Search packages…"
         class="max-w-xs"
       />
+      <div class="flex items-center rounded-lg border bg-card p-0.5">
+        <Button
+          size="sm"
+          variant={packageView === "available" ? "default" : "ghost"}
+          onclick={() => { packageView = "available"; page = 1; }}
+        >Available</Button>
+        <Button
+          size="sm"
+          variant={packageView === "installed" ? "default" : "ghost"}
+          onclick={() => { packageView = "installed"; page = 1; }}
+        >Installed <span class="ml-1 rounded-full bg-black/10 px-1.5">{installedPkgIds.size}</span></Button>
+      </div>
       <Button
         variant="outline"
         size="sm"
@@ -218,8 +247,8 @@
         {checkingInstalled ? "Checking…" : "Recheck Installed"}
       </Button>
       {#if selectedPkgIds.size > 0}
-        <Button size="sm" onclick={installSelected} disabled={busy === "batch"}>
-          Install Selected ({selectedPkgIds.size})
+        <Button variant="success" size="sm" onclick={installSelected} disabled={busy === "batch"}>
+          <Download size={14} /> Install Selected ({selectedPkgIds.size})
         </Button>
         <Button variant="ghost" size="sm" onclick={() => (selectedPkgIds = new Set())}>
           Clear Selection
@@ -228,7 +257,7 @@
       {#if busy === "batch"}
         <Button variant="destructive" size="sm" onclick={cancelBatch}>Cancel</Button>
       {/if}
-      <span class="ml-auto text-xs text-muted-foreground">{total} matched</span>
+      <span class="ml-auto text-xs text-muted-foreground">{filteredPackages.length} matched</span>
     </div>
 
     <!-- Category chips -->
@@ -257,23 +286,33 @@
 
     <!-- Virtualized page -->
     <Card class="min-h-0 flex-1 overflow-hidden">
-      <VirtualList {items} estimateSize={60}>
+      <VirtualList items={visiblePackages} estimateSize={60}>
         {#snippet row(pkg)}
           <div class="flex h-full items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-2.5">
-              <input
-                type="checkbox"
-                checked={selectedPkgIds.has(pkg.id)}
-                onchange={() => toggleSelection(pkg.id)}
-                class="h-4 w-4 cursor-pointer"
-              />
-              <AppIcon name={pkg.name} category={pkg.category} />
-              <div class="min-w-0">
+              {#if packageView === "available"}
+                <input
+                  type="checkbox"
+                  checked={selectedPkgIds.has(pkg.id)}
+                  onchange={() => toggleSelection(pkg.id)}
+                  class="h-4 w-4 cursor-pointer"
+                />
+              {:else}
+                <Check size={17} class="shrink-0 text-emerald-600" />
+              {/if}
+              <div class={packageView === "installed" ? "grayscale opacity-60" : ""}>
+                <AppIcon
+                  name={pkg.name}
+                  category={pkg.category}
+                  icon={icons[pkg.id.toLowerCase()] ?? null}
+                />
+              </div>
+              <div class="min-w-0 {packageView === 'installed' ? 'opacity-65' : ''}">
                 <div class="flex items-center gap-2 truncate text-sm font-medium">
                   <span class="truncate">{pkg.name}</span>
                   <Badge variant="outline">{pkg.category}</Badge>
-                  {#if installedPkgIds.has(pkg.id)}
-                    <Badge variant="success">Installed</Badge>
+                  {#if packageView === "installed"}
+                    <Badge variant="success"><Check size={12} /> Installed</Badge>
                   {/if}
                   {#if installProgress[pkg.id]}
                     <Badge variant="secondary">
@@ -286,14 +325,16 @@
                 </div>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy !== null}
-              onclick={() => installSingle(pkg.id)}
-            >
-              Install
-            </Button>
+            {#if packageView === "available"}
+              <Button
+                variant="success"
+                size="sm"
+                disabled={busy !== null}
+                onclick={() => installSingle(pkg.id)}
+              >
+                <Download size={14} /> Install
+              </Button>
+            {/if}
           </div>
         {/snippet}
       </VirtualList>
@@ -313,8 +354,8 @@
         <Button variant="outline" size="sm" disabled={page <= 1} onclick={() => changePage(page - 1)}>
           Prev
         </Button>
-        <span>Page {page} of {totalPages}</span>
-        <Button variant="outline" size="sm" disabled={page >= totalPages} onclick={() => changePage(page + 1)}>
+        <span>Page {page} of {visibleTotalPages}</span>
+        <Button variant="outline" size="sm" disabled={page >= visibleTotalPages} onclick={() => changePage(page + 1)}>
           Next
         </Button>
       </div>

@@ -1,4 +1,5 @@
 mod catalog;
+mod icons;
 mod settings;
 
 use rusqlite::{params, Connection};
@@ -81,6 +82,14 @@ CREATE TABLE IF NOT EXISTS presets (
     sort_order INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS app_icons (
+    key TEXT PRIMARY KEY,
+    slug TEXT NOT NULL,
+    hex TEXT NOT NULL,
+    svg TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_activity_logs_id ON activity_logs(id DESC);
 CREATE INDEX IF NOT EXISTS idx_install_history_created_at ON install_history(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_packages_category ON packages(category);
@@ -129,6 +138,11 @@ impl Database {
         .map_err(|e| e.to_string())?;
         conn.execute(
             "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (2, ?1)",
+            params![now],
+        )
+        .map_err(|e| e.to_string())?;
+        conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (3, ?1)",
             params![now],
         )
         .map_err(|e| e.to_string())?;

@@ -46,6 +46,7 @@ export const commands = {
 	getRecentLogs: (limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<LogEvent_Serialize[]>("get_recent_logs", { limit }, options),
 	clearLogs: (options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("clear_logs", undefined, options),
 	getInstallHistory: (limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<InstallHistoryEntry_Serialize[]>("get_install_history", { limit }, options),
+	getAppIcons: (options?: InvokeOptions) => __TAURI_INVOKE<AppIcon[]>("get_app_icons", undefined, options),
 	upsertPackage: (_package: PackageItem_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("upsert_package", { package: _package }, options),
 	deletePackage: (packageId: string, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("delete_package", { packageId }, options),
 	upsertPreset: (preset: PresetItem_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("upsert_preset", { preset }, options),
@@ -92,6 +93,13 @@ export const tauriEvents = {
 export type ActionResult = {
 	success: boolean,
 	message: string,
+};
+
+export type AppIcon = {
+	key: string,
+	slug: string,
+	hex: string,
+	svg: string,
 };
 
 export type AppQuery = AppQuery_Serialize | AppQuery_Deserialize;

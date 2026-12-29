@@ -15,6 +15,10 @@ export type InstallProgressEvent = {
   message: string;
 };
 
+export type InstallStartEvent = {
+  packageIds: string[];
+};
+
 export type QueueCompleteEvent = {
   total: number;
   success: number;

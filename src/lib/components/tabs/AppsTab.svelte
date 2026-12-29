@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { commands, type CategoryCount, type InstalledApp } from "$lib/bindings";
+  import {
+    commands,
+    type AppIcon as AppIconData,
+    type CategoryCount,
+    type InstalledApp,
+  } from "$lib/bindings";
   import type { AddLogFn } from "$lib/types";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import Button from "$lib/components/ui/Button.svelte";
@@ -9,12 +14,19 @@
   import VirtualList from "$lib/components/VirtualList.svelte";
 
   let {
+    icons = {},
     busy = $bindable(null),
     addLog,
   }: {
+    icons?: Record<string, AppIconData>;
     busy: string | null;
     addLog: AddLogFn;
   } = $props();
+
+  function findIcon(app: InstalledApp): AppIconData | null {
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return icons[norm(app.name)] ?? icons[app.id.toLowerCase()] ?? null;
+  }
 
   let items = $state<InstalledApp[]>([]);
   let categories = $state<CategoryCount[]>([]);
@@ -141,7 +153,7 @@
         {#snippet row(app)}
           <div class="flex h-full items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-2.5">
-              <AppIcon name={app.name} category={app.source} size="sm" />
+              <AppIcon name={app.name} category={app.source} icon={findIcon(app)} size="sm" />
               <div class="min-w-0">
                 <div class="flex items-center gap-2 truncate text-sm font-medium">
                   <span class="truncate">{app.name}</span>

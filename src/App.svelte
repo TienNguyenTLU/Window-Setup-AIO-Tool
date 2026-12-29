@@ -3,11 +3,13 @@
   import { listen } from "@tauri-apps/api/event";
   import {
     commands,
+    type AppIcon as AppIconData,
     type Catalog_Serialize as Catalog,
     type SystemStatus_Serialize as SystemStatus,
   } from "$lib/bindings";
   import type {
     InstallProgressEvent,
+    InstallStartEvent,
     LogEvent,
     QueueCompleteEvent,
     TabId,
@@ -38,7 +40,9 @@
   let busy = $state<string | null>(null);
   let status = $state<SystemStatus | null>(null);
   let catalog = $state<Catalog | null>(null);
+  let icons = $state<Record<string, AppIconData>>({});
   let installProgress = $state<Record<string, InstallProgressEvent>>({});
+  let installPackageIds = $state<string[]>([]);
   let logs = $state<LogEvent[]>([]);
   let showLogs = $state(true);
 
@@ -104,6 +108,15 @@
     void loadCatalog();
     void refreshStatus();
 
+    commands.getAppIcons().then((list) => {
+      const map: Record<string, AppIconData> = {};
+      for (const ic of list) {
+        map[ic.key.toLowerCase()] = ic;
+        if (!map[ic.slug.toLowerCase()]) map[ic.slug.toLowerCase()] = ic;
+      }
+      icons = map;
+    });
+
     commands.getSetting("theme").then((saved) => {
       if (saved === "dark" || saved === "light") {
         darkMode = saved === "dark";
@@ -120,11 +133,28 @@
     }).then((un) => cleanups.push(un));
 
     listen<InstallProgressEvent>("aio:install-progress", (ev) => {
-      installProgress = { ...installProgress, [ev.payload.packageId]: ev.payload };
+      const nextProgress = { ...installProgress, [ev.payload.packageId]: ev.payload };
+      installProgress = nextProgress;
+      if (
+        installPackageIds.length > 0 &&
+        installPackageIds.every((id) =>
+          ["success", "failed", "skipped"].includes(nextProgress[id]?.status ?? ""),
+        )
+      ) {
+        installPackageIds = [];
+      }
+    }).then((un) => cleanups.push(un));
+
+    listen<InstallStartEvent>("aio:install-start", (ev) => {
+      installPackageIds = ev.payload.packageIds;
+      installProgress = Object.fromEntries(
+        Object.entries(installProgress).filter(([id]) => !ev.payload.packageIds.includes(id)),
+      );
     }).then((un) => cleanups.push(un));
 
     listen<QueueCompleteEvent>("aio:queue-complete", (ev) => {
       const { total, success, failed } = ev.payload;
+      installPackageIds = [];
       addLog(
         failed === 0 ? "success" : "error",
         `Batch done: ${success}/${total} ok, ${failed} failed.`,
@@ -187,6 +217,7 @@
         {:else if activeTab === "packages"}
           <PackagesTab
             {catalog}
+            {icons}
             bind:busy
             {installProgress}
             onReloadCatalog={loadCatalog}
@@ -201,12 +232,18 @@
         {:else if activeTab === "cleanup"}
           <CleanupTab bind:busy {addLog} />
         {:else if activeTab === "apps"}
-          <AppsTab bind:busy {addLog} />
+          <AppsTab {icons} bind:busy {addLog} />
         {/if}
       </div>
 
       {#if showLogs}
-        <LogPanel {logs} onClear={() => (logs = [])} />
+        <LogPanel
+          {logs}
+          {catalog}
+          {installProgress}
+          {installPackageIds}
+          onClear={() => (logs = [])}
+        />
       {/if}
     </main>
   </div>
