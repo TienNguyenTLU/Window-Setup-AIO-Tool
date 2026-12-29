@@ -1,4 +1,4 @@
-export type TabId = "overview" | "packages" | "tweaks" | "network" | "cleanup" | "apps";
+export type TabId = "overview" | "packages" | "tweaks" | "debloat" | "network" | "cleanup" | "apps";
 
 export type LogEvent = {
   id: string;

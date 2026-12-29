@@ -1,5 +1,5 @@
 use crate::{
-    sys::{installed_by_winget, installed_ids_lower, list_installed_apps_blocking, native_run},
+    sys::{installed_by_winget, list_installed_apps_blocking, native_run},
     types::{
         ActionResult, AppQuery, BatchInstallRequest, CategoryCount, InstallProgressEvent,
         InstallResult, InstalledApp, InstalledAppsPage, PackageItem, QueueCompleteEvent,
@@ -7,7 +7,7 @@ use crate::{
     AppState,
 };
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     sync::atomic::{AtomicBool, Ordering},
 };
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -110,11 +110,31 @@ fn run_package(app: &AppHandle, pkg: &PackageItem, override_source: Option<&str>
     success
 }
 
+fn installed_ids_lower_cached(state: &AppState, force_refresh: bool) -> HashSet<String> {
+    let apps = if !force_refresh {
+        if let Some(cached) = state.get_apps_cache() {
+            cached
+        } else {
+            let fresh = list_installed_apps_blocking();
+            state.set_apps_cache(fresh.clone());
+            fresh
+        }
+    } else {
+        let fresh = list_installed_apps_blocking();
+        state.set_apps_cache(fresh.clone());
+        fresh
+    };
+    apps.into_iter()
+        .map(|app| app.id.to_ascii_lowercase())
+        .collect()
+}
+
 #[tauri::command]
-pub async fn get_installed_package_ids(app: AppHandle) -> Vec<String> {
+pub async fn get_installed_package_ids(app: AppHandle, force_refresh: Option<bool>) -> Vec<String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let data = app.state::<AppState>().get_catalog();
-        let installed = installed_ids_lower();
+        let state = app.state::<AppState>();
+        let data = state.get_catalog();
+        let installed = installed_ids_lower_cached(&state, force_refresh.unwrap_or(false));
         data.packages
             .iter()
             .filter(|pkg| {
@@ -219,7 +239,7 @@ pub async fn install_batch(app: AppHandle, request: BatchInstallRequest) -> bool
             None,
         );
 
-        let mut installed_lower = installed_ids_lower();
+        let mut installed_lower = installed_ids_lower_cached(&state, true);
 
         for (index, id) in request.package_ids.iter().enumerate() {
             if state.cancel_install.load(Ordering::SeqCst) {

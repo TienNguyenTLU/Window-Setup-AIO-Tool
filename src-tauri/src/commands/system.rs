@@ -1,6 +1,6 @@
 use crate::{
     sys::{command_in_path, ps, ps_quote},
-    types::{ActionResult, SystemStatus},
+    types::{ActionResult, QuickTweakState, SystemStatus},
     AppState,
 };
 use serde_json::Value;
@@ -174,4 +174,120 @@ pub async fn create_restore_point(description: Option<String>) -> ActionResult {
 #[tauri::command]
 pub fn open_restore_gui() -> bool {
     Command::new("rstrui.exe").spawn().is_ok()
+}
+
+#[tauri::command]
+pub fn relaunch_as_admin(app: AppHandle) -> ActionResult {
+    let exe = match std::env::current_exe() {
+        Ok(p) => p,
+        Err(e) => {
+            return ActionResult {
+                success: false,
+                message: format!("Could not determine executable path: {e}"),
+            };
+        }
+    };
+    let quoted = ps_quote(&exe.to_string_lossy());
+    match ps(&format!("Start-Process -FilePath {quoted} -Verb RunAs")) {
+        Ok(_) => {
+            app.exit(0);
+            ActionResult {
+                success: true,
+                message: "Relaunching with administrator privileges…".into(),
+            }
+        }
+        Err(e) => ActionResult {
+            success: false,
+            message: if e.trim().is_empty() {
+                "Elevation cancelled by user.".into()
+            } else {
+                e
+            },
+        },
+    }
+}
+
+#[tauri::command]
+pub async fn get_quick_tweak_state() -> QuickTweakState {
+    tauri::async_runtime::spawn_blocking(|| {
+        let script = concat!(
+            "$legacy = Test-Path 'HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32'; ",
+            "$endTaskVal = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings' -Name 'TaskbarEndTask' -ErrorAction SilentlyContinue).TaskbarEndTask; ",
+            "[PSCustomObject]@{legacyContextMenu=[bool]$legacy;taskbarEndTask=($endTaskVal -eq 1)} | ConvertTo-Json -Compress"
+        );
+        let parsed = ps(script)
+            .ok()
+            .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+            .unwrap_or_default();
+        QuickTweakState {
+            legacy_context_menu: parsed["legacyContextMenu"].as_bool().unwrap_or(false),
+            taskbar_end_task: parsed["taskbarEndTask"].as_bool().unwrap_or(false),
+        }
+    })
+    .await
+    .unwrap_or(QuickTweakState {
+        legacy_context_menu: false,
+        taskbar_end_task: false,
+    })
+}
+
+#[tauri::command]
+pub async fn set_legacy_context_menu(enabled: bool) -> ActionResult {
+    tauri::async_runtime::spawn_blocking(move || {
+        let script = if enabled {
+            "New-Item -Path 'HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32' -Value '' -Force | Out-Null; Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }"
+        } else {
+            "Remove-Item -Path 'HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}' -Recurse -Force -ErrorAction SilentlyContinue; Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }"
+        };
+        match ps(script) {
+            Ok(_) => ActionResult {
+                success: true,
+                message: if enabled {
+                    "Legacy right-click menu enabled."
+                } else {
+                    "Default Windows 11 right-click menu restored."
+                }
+                .into(),
+            },
+            Err(e) => ActionResult {
+                success: false,
+                message: e,
+            },
+        }
+    })
+    .await
+    .unwrap_or_else(|e| ActionResult {
+        success: false,
+        message: e.to_string(),
+    })
+}
+
+#[tauri::command]
+pub async fn set_taskbar_end_task(enabled: bool) -> ActionResult {
+    tauri::async_runtime::spawn_blocking(move || {
+        let val = if enabled { 1 } else { 0 };
+        let script = format!(
+            "$p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings'; New-Item -Path $p -Force | Out-Null; Set-ItemProperty -Path $p -Name 'TaskbarEndTask' -Type DWord -Value {val} -Force"
+        );
+        match ps(&script) {
+            Ok(_) => ActionResult {
+                success: true,
+                message: if enabled {
+                    "Enabled 'End task' on taskbar right-click."
+                } else {
+                    "Disabled 'End task' on taskbar right-click."
+                }
+                .into(),
+            },
+            Err(e) => ActionResult {
+                success: false,
+                message: e,
+            },
+        }
+    })
+    .await
+    .unwrap_or_else(|e| ActionResult {
+        success: false,
+        message: e.to_string(),
+    })
 }

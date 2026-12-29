@@ -275,3 +275,40 @@ pub struct InstalledAppsPage {
     pub categories: Vec<CategoryCount>,
     pub cached: bool,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkCheckItem {
+    pub id: String,
+    pub label: String,
+    pub ok: bool,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkDiagnoseResult {
+    pub overall_ok: bool,
+    pub checks: Vec<NetworkCheckItem>,
+    pub gateway: Option<String>,
+    pub adapter_name: Option<String>,
+    pub dns_servers: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct QuickTweakState {
+    pub legacy_context_menu: bool,
+    pub taskbar_end_task: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DebloatItem {
+    pub id: String,
+    pub name: String,
+    pub category: String,
+    pub description: String,
+    pub risk: String,
+    pub requires_admin: bool,
+}

@@ -18,6 +18,7 @@
   import OverviewTab from "$lib/components/tabs/OverviewTab.svelte";
   import PackagesTab from "$lib/components/tabs/PackagesTab.svelte";
   import TweaksTab from "$lib/components/tabs/TweaksTab.svelte";
+  import DebloatTab from "$lib/components/tabs/DebloatTab.svelte";
   import NetworkTab from "$lib/components/tabs/NetworkTab.svelte";
   import CleanupTab from "$lib/components/tabs/CleanupTab.svelte";
   import AppsTab from "$lib/components/tabs/AppsTab.svelte";
@@ -26,6 +27,7 @@
     { id: "overview", label: "Overview" },
     { id: "packages", label: "Packages" },
     { id: "tweaks", label: "Tweaks" },
+    { id: "debloat", label: "Debloat" },
     { id: "network", label: "Network" },
     { id: "cleanup", label: "Cleanup" },
     { id: "apps", label: "Apps" },
@@ -86,6 +88,16 @@
     }
   }
 
+  async function grantAdmin() {
+    busy = "admin";
+    try {
+      const res = await commands.relaunchAsAdmin();
+      addLog(res.success ? "success" : "error", res.message);
+    } finally {
+      busy = null;
+    }
+  }
+
   onMount(() => {
     const cleanups: Array<() => void> = [];
 
@@ -127,12 +139,19 @@
   <header class="flex h-12 shrink-0 items-center justify-between border-b bg-card px-4">
     <div class="flex items-center gap-3">
       <h1 class="text-sm font-semibold tracking-tight">Windows Utility</h1>
-      <Badge variant="outline">Tauri 2 + Svelte 5</Badge>
+      {#if status?.isAdmin}
+        <Badge variant="success">Admin</Badge>
+      {/if}
       {#if busy}
         <Badge variant="secondary">Working…</Badge>
       {/if}
     </div>
     <div class="flex items-center gap-2">
+      {#if status && !status.isAdmin}
+        <Button variant="default" size="sm" onclick={grantAdmin} disabled={busy === "admin"}>
+          Grant Admin
+        </Button>
+      {/if}
       <Button variant="ghost" size="sm" onclick={() => (showLogs = !showLogs)}>
         {showLogs ? "Hide Logs" : "Show Logs"} ({logs.length})
       </Button>
@@ -175,6 +194,8 @@
           />
         {:else if activeTab === "tweaks"}
           <TweaksTab {catalog} bind:busy {addLog} />
+        {:else if activeTab === "debloat"}
+          <DebloatTab bind:busy {addLog} />
         {:else if activeTab === "network"}
           <NetworkTab bind:busy {addLog} />
         {:else if activeTab === "cleanup"}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { commands, type CategoryCount, type InstalledApp } from "$lib/bindings";
   import type { AddLogFn } from "$lib/types";
+  import AppIcon from "$lib/components/AppIcon.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import Badge from "$lib/components/ui/Badge.svelte";
   import Card from "$lib/components/ui/Card.svelte";
@@ -139,13 +140,16 @@
       <VirtualList {items} estimateSize={54}>
         {#snippet row(app)}
           <div class="flex h-full items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 truncate text-sm font-medium">
-                <span class="truncate">{app.name}</span>
-                <Badge variant="outline">{app.source}</Badge>
-              </div>
-              <div class="truncate text-xs text-muted-foreground">
-                {app.id} • {app.version}
+            <div class="flex min-w-0 items-center gap-2.5">
+              <AppIcon name={app.name} category={app.source} size="sm" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 truncate text-sm font-medium">
+                  <span class="truncate">{app.name}</span>
+                  <Badge variant="outline">{app.source}</Badge>
+                </div>
+                <div class="truncate text-xs text-muted-foreground">
+                  {app.id} • {app.version}
+                </div>
               </div>
             </div>
             <Button

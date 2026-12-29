@@ -7,6 +7,7 @@
     type PackageItem_Serialize as PackageItem,
   } from "$lib/bindings";
   import type { AddLogFn, InstallProgressEvent } from "$lib/types";
+  import AppIcon from "$lib/components/AppIcon.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import Badge from "$lib/components/ui/Badge.svelte";
   import Card from "$lib/components/ui/Card.svelte";
@@ -38,6 +39,7 @@
   let items = $state<PackageItem[]>([]);
   let categoryCounts = $state<CategoryCount[]>([]);
   let presetName = $state("");
+  let checkingInstalled = $state(false);
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function fetchPackages(targetPage = page) {
@@ -91,16 +93,43 @@
     selectedPkgIds = next;
   }
 
-  async function refreshInstalled() {
-    busy = "installed-pkgs";
+  function isPresetFullySelected(packageIds: string[]): boolean {
+    return packageIds.length > 0 && packageIds.every((id) => selectedPkgIds.has(id));
+  }
+
+  function presetSelectedCount(packageIds: string[]): number {
+    let count = 0;
+    for (const id of packageIds) {
+      if (selectedPkgIds.has(id)) count++;
+    }
+    return count;
+  }
+
+  function togglePreset(packageIds: string[]) {
+    const next = new Set(selectedPkgIds);
+    if (isPresetFullySelected(packageIds)) {
+      for (const id of packageIds) next.delete(id);
+      addLog("info", `Unselected ${packageIds.length} package(s) from preset.`);
+    } else {
+      for (const id of packageIds) next.add(id);
+      addLog("info", `Selected ${packageIds.length} package(s) from preset.`);
+    }
+    selectedPkgIds = next;
+  }
+
+  async function refreshInstalled(forceRefresh = false) {
+    if (checkingInstalled) return;
+    checkingInstalled = true;
     try {
-      const ids = await commands.getInstalledPackageIds();
+      const ids = await commands.getInstalledPackageIds(forceRefresh);
       installedPkgIds = new Set(ids);
-      addLog("info", `Detected ${ids.length} installed catalog packages.`);
+      if (forceRefresh) {
+        addLog("info", `Detected ${ids.length} installed catalog packages.`);
+      }
     } catch (e) {
       addLog("error", `Installed check error: ${e}`);
     } finally {
-      busy = null;
+      checkingInstalled = false;
     }
   }
 
@@ -154,11 +183,6 @@
     }
   }
 
-  function applyPreset(packageIds: string[]) {
-    selectedPkgIds = new Set(packageIds);
-    addLog("info", `Selected ${packageIds.length} package(s) from preset.`);
-  }
-
   async function removePreset(id: string) {
     const res = await commands.deletePreset(id);
     addLog(res.success ? "success" : "error", res.message);
@@ -167,151 +191,190 @@
 
   onMount(() => {
     void fetchPackages(1);
+    void refreshInstalled(false);
     return () => clearTimeout(searchTimer);
   });
 
   const allCount = $derived(categoryCounts.reduce((acc, c) => acc + c.count, 0));
 </script>
 
-<div class="flex h-full flex-col gap-2.5">
-  <!-- Search & actions -->
-  <div class="flex flex-wrap items-center gap-2">
-    <Input
-      bind:value={pkgSearch}
-      oninput={onSearchInput}
-      placeholder="Search packages…"
-      class="max-w-xs"
-    />
-    <Button variant="outline" size="sm" onclick={refreshInstalled} disabled={busy === "installed-pkgs"}>
-      Check Installed
-    </Button>
-    {#if selectedPkgIds.size > 0}
-      <Button size="sm" onclick={installSelected} disabled={busy === "batch"}>
-        Install Selected ({selectedPkgIds.size})
+<div class="flex h-full min-w-0 gap-3">
+  <!-- Main Packages List -->
+  <div class="flex min-w-0 flex-1 flex-col gap-2.5">
+    <!-- Search & actions -->
+    <div class="flex flex-wrap items-center gap-2">
+      <Input
+        bind:value={pkgSearch}
+        oninput={onSearchInput}
+        placeholder="Search packages…"
+        class="max-w-xs"
+      />
+      <Button
+        variant="outline"
+        size="sm"
+        onclick={() => refreshInstalled(true)}
+        disabled={checkingInstalled}
+      >
+        {checkingInstalled ? "Checking…" : "Recheck Installed"}
       </Button>
-      <Input bind:value={presetName} placeholder="Preset name…" class="h-8 w-36 text-xs" />
-      <Button variant="outline" size="sm" onclick={saveSelectionAsPreset} disabled={!presetName.trim()}>
-        Save Preset
-      </Button>
-    {/if}
-    {#if busy === "batch"}
-      <Button variant="destructive" size="sm" onclick={cancelBatch}>Cancel</Button>
-    {/if}
-    <span class="ml-auto text-xs text-muted-foreground">{total} matched</span>
-  </div>
+      {#if selectedPkgIds.size > 0}
+        <Button size="sm" onclick={installSelected} disabled={busy === "batch"}>
+          Install Selected ({selectedPkgIds.size})
+        </Button>
+        <Button variant="ghost" size="sm" onclick={() => (selectedPkgIds = new Set())}>
+          Clear Selection
+        </Button>
+      {/if}
+      {#if busy === "batch"}
+        <Button variant="destructive" size="sm" onclick={cancelBatch}>Cancel</Button>
+      {/if}
+      <span class="ml-auto text-xs text-muted-foreground">{total} matched</span>
+    </div>
 
-  <!-- Category chips -->
-  <div class="flex flex-wrap items-center gap-1.5">
-    <button
-      type="button"
-      onclick={() => selectCategory("All")}
-      class="cursor-pointer rounded-md border px-2 py-0.5 text-xs font-medium {pkgCategory === 'All'
-        ? 'bg-primary text-primary-foreground'
-        : 'bg-card text-muted-foreground hover:bg-muted'}"
-    >
-      All ({allCount})
-    </button>
-    {#each categoryCounts as cat (cat.name)}
+    <!-- Category chips -->
+    <div class="flex flex-wrap items-center gap-1.5">
       <button
         type="button"
-        onclick={() => selectCategory(cat.name)}
-        class="cursor-pointer rounded-md border px-2 py-0.5 text-xs font-medium {pkgCategory === cat.name
+        onclick={() => selectCategory("All")}
+        class="cursor-pointer rounded-md border px-2 py-0.5 text-xs font-medium {pkgCategory === 'All'
           ? 'bg-primary text-primary-foreground'
           : 'bg-card text-muted-foreground hover:bg-muted'}"
       >
-        {cat.name} ({cat.count})
+        All ({allCount})
       </button>
-    {/each}
-  </div>
-
-  <!-- Presets -->
-  {#if (catalog?.presets?.length ?? 0) > 0}
-    <div class="flex flex-wrap items-center gap-1.5">
-      <span class="text-xs font-medium text-muted-foreground">Presets:</span>
-      {#each catalog?.presets ?? [] as preset (preset.id)}
-        <div class="inline-flex items-center overflow-hidden rounded-md border bg-card text-xs">
-          <button
-            type="button"
-            class="cursor-pointer px-2 py-0.5 hover:bg-muted"
-            title={preset.description}
-            onclick={() => applyPreset(preset.packages ?? [])}
-          >
-            {preset.name} ({preset.packages?.length ?? 0})
-          </button>
-          <button
-            type="button"
-            class="cursor-pointer border-l px-1.5 py-0.5 text-muted-foreground hover:bg-red-500/15 hover:text-red-600"
-            title="Delete preset"
-            onclick={() => removePreset(preset.id)}
-          >
-            ×
-          </button>
-        </div>
+      {#each categoryCounts as cat (cat.name)}
+        <button
+          type="button"
+          onclick={() => selectCategory(cat.name)}
+          class="cursor-pointer rounded-md border px-2 py-0.5 text-xs font-medium {pkgCategory === cat.name
+            ? 'bg-primary text-primary-foreground'
+            : 'bg-card text-muted-foreground hover:bg-muted'}"
+        >
+          {cat.name} ({cat.count})
+        </button>
       {/each}
     </div>
-  {/if}
 
-  <!-- Virtualized page -->
-  <Card class="min-h-0 flex-1 overflow-hidden">
-    <VirtualList {items} estimateSize={60}>
-      {#snippet row(pkg)}
-        <div class="flex h-full items-center justify-between gap-3">
-          <div class="flex min-w-0 items-center gap-2.5">
-            <input
-              type="checkbox"
-              checked={selectedPkgIds.has(pkg.id)}
-              onchange={() => toggleSelection(pkg.id)}
-              class="h-4 w-4 cursor-pointer"
-            />
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 truncate text-sm font-medium">
-                <span class="truncate">{pkg.name}</span>
-                <Badge variant="outline">{pkg.category}</Badge>
-                {#if installedPkgIds.has(pkg.id)}
-                  <Badge variant="success">Installed</Badge>
-                {/if}
-                {#if installProgress[pkg.id]}
-                  <Badge variant="secondary">
-                    {installProgress[pkg.id].status} {installProgress[pkg.id].progress}%
-                  </Badge>
-                {/if}
-              </div>
-              <div class="truncate text-xs text-muted-foreground">
-                {pkg.wingetId ?? pkg.chocoId ?? pkg.id}
+    <!-- Virtualized page -->
+    <Card class="min-h-0 flex-1 overflow-hidden">
+      <VirtualList {items} estimateSize={60}>
+        {#snippet row(pkg)}
+          <div class="flex h-full items-center justify-between gap-3">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <input
+                type="checkbox"
+                checked={selectedPkgIds.has(pkg.id)}
+                onchange={() => toggleSelection(pkg.id)}
+                class="h-4 w-4 cursor-pointer"
+              />
+              <AppIcon name={pkg.name} category={pkg.category} />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 truncate text-sm font-medium">
+                  <span class="truncate">{pkg.name}</span>
+                  <Badge variant="outline">{pkg.category}</Badge>
+                  {#if installedPkgIds.has(pkg.id)}
+                    <Badge variant="success">Installed</Badge>
+                  {/if}
+                  {#if installProgress[pkg.id]}
+                    <Badge variant="secondary">
+                      {installProgress[pkg.id].status} {installProgress[pkg.id].progress}%
+                    </Badge>
+                  {/if}
+                </div>
+                <div class="truncate text-xs text-muted-foreground">
+                  {pkg.wingetId ?? pkg.chocoId ?? pkg.id}
+                </div>
               </div>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy !== null}
+              onclick={() => installSingle(pkg.id)}
+            >
+              Install
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy !== null}
-            onclick={() => installSingle(pkg.id)}
-          >
-            Install
-          </Button>
-        </div>
-      {/snippet}
-    </VirtualList>
-  </Card>
+        {/snippet}
+      </VirtualList>
+    </Card>
 
-  <!-- Pagination -->
-  <div class="flex items-center justify-between text-xs text-muted-foreground">
-    <div class="flex items-center gap-2">
-      <span>Rows per page:</span>
-      <select value={pageSize} onchange={changePageSize} class="h-7 rounded-md border bg-card px-2">
-        <option value={25}>25</option>
-        <option value={50}>50</option>
-        <option value={100}>100</option>
-      </select>
-    </div>
-    <div class="flex items-center gap-2">
-      <Button variant="outline" size="sm" disabled={page <= 1} onclick={() => changePage(page - 1)}>
-        Prev
-      </Button>
-      <span>Page {page} of {totalPages}</span>
-      <Button variant="outline" size="sm" disabled={page >= totalPages} onclick={() => changePage(page + 1)}>
-        Next
-      </Button>
+    <!-- Pagination -->
+    <div class="flex items-center justify-between text-xs text-muted-foreground">
+      <div class="flex items-center gap-2">
+        <span>Rows per page:</span>
+        <select value={pageSize} onchange={changePageSize} class="h-7 rounded-md border bg-card px-2">
+          <option value={25}>25</option>
+          <option value={50}>50</option>
+          <option value={100}>100</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-2">
+        <Button variant="outline" size="sm" disabled={page <= 1} onclick={() => changePage(page - 1)}>
+          Prev
+        </Button>
+        <span>Page {page} of {totalPages}</span>
+        <Button variant="outline" size="sm" disabled={page >= totalPages} onclick={() => changePage(page + 1)}>
+          Next
+        </Button>
+      </div>
     </div>
   </div>
+
+  <!-- Right Side Panel: Presets -->
+  <aside class="flex w-64 shrink-0 flex-col gap-2.5 overflow-hidden rounded-lg border bg-card p-3">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-semibold">Presets</h3>
+      <Badge variant="secondary">{catalog?.presets?.length ?? 0}</Badge>
+    </div>
+
+    <div class="flex gap-1.5">
+      <Input bind:value={presetName} placeholder="Save selection…" class="h-8 text-xs" />
+      <Button
+        variant="outline"
+        size="sm"
+        onclick={saveSelectionAsPreset}
+        disabled={!presetName.trim() || selectedPkgIds.size === 0}
+      >
+        Save
+      </Button>
+    </div>
+
+    <div class="flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+      {#each catalog?.presets ?? [] as preset (preset.id)}
+        <div
+          class="rounded-md border p-2 transition-colors {isPresetFullySelected(preset.packages ?? [])
+            ? 'border-primary bg-primary/5'
+            : 'bg-background hover:bg-muted/50'}"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <label class="flex min-w-0 flex-1 cursor-pointer items-start gap-2">
+              <input
+                type="checkbox"
+                checked={isPresetFullySelected(preset.packages ?? [])}
+                onchange={() => togglePreset(preset.packages ?? [])}
+                class="mt-0.5 h-3.5 w-3.5 cursor-pointer"
+              />
+              <div class="min-w-0">
+                <div class="truncate text-xs font-medium">{preset.name}</div>
+                <div class="text-[11px] text-muted-foreground">
+                  {presetSelectedCount(preset.packages ?? [])}/{preset.packages?.length ?? 0} selected
+                </div>
+              </div>
+            </label>
+            <button
+              type="button"
+              class="cursor-pointer rounded px-1 text-xs text-muted-foreground hover:bg-red-500/15 hover:text-red-600"
+              title="Delete preset"
+              onclick={() => removePreset(preset.id)}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      {:else}
+        <p class="text-xs text-muted-foreground">No presets yet.</p>
+      {/each}
+    </div>
+  </aside>
 </div>

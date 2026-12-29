@@ -11,7 +11,7 @@ export const commands = {
 	syncCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<SyncCatalogResult_Serialize>("sync_catalog", undefined, options),
 	getSystemStatus: (options?: InvokeOptions) => __TAURI_INVOKE<SystemStatus_Serialize>("get_system_status", undefined, options),
 	openExternal: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_external", { url }, options),
-	getInstalledPackageIds: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("get_installed_package_ids", undefined, options),
+	getInstalledPackageIds: (forceRefresh: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("get_installed_package_ids", { forceRefresh }, options),
 	checkPackageInstalled: (wingetId: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("check_package_installed", { wingetId }, options),
 	installPackage: (packageId: string, preferredSource: string | null, options?: InvokeOptions) => __TAURI_INVOKE<InstallResult>("install_package", { packageId, preferredSource }, options),
 	installBatch: (request: BatchInstallRequest_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("install_batch", { request }, options),
@@ -26,6 +26,7 @@ export const commands = {
 	renewIp: (options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("renew_ip", undefined, options),
 	resetWinsock: (options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("reset_winsock", undefined, options),
 	testPing: (host: string, options?: InvokeOptions) => __TAURI_INVOKE<number | null>("test_ping", { host }, options),
+	diagnoseNetwork: (options?: InvokeOptions) => __TAURI_INVOKE<NetworkDiagnoseResult_Serialize>("diagnose_network", undefined, options),
 	listInstalledApps: (options?: InvokeOptions) => __TAURI_INVOKE<InstalledApp[]>("list_installed_apps", undefined, options),
 	queryInstalledApps: (query: AppQuery_Deserialize, forceRefresh: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<InstalledAppsPage>("query_installed_apps", { query, forceRefresh }, options),
 	uninstallApp: (appId: string, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("uninstall_app", { appId }, options),
@@ -34,6 +35,12 @@ export const commands = {
 	runDiskCleanup: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("run_disk_cleanup", undefined, options),
 	createRestorePoint: (description: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("create_restore_point", { description }, options),
 	openRestoreGui: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("open_restore_gui", undefined, options),
+	relaunchAsAdmin: (options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("relaunch_as_admin", undefined, options),
+	getQuickTweakState: (options?: InvokeOptions) => __TAURI_INVOKE<QuickTweakState>("get_quick_tweak_state", undefined, options),
+	setLegacyContextMenu: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("set_legacy_context_menu", { enabled }, options),
+	setTaskbarEndTask: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("set_taskbar_end_task", { enabled }, options),
+	getDebloatItems: (options?: InvokeOptions) => __TAURI_INVOKE<DebloatItem[]>("get_debloat_items", undefined, options),
+	runDebloatItem: (itemId: string, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("run_debloat_item", { itemId }, options),
 	getSetting: (key: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("get_setting", { key }, options),
 	setSetting: (key: string, value: string, options?: InvokeOptions) => __TAURI_INVOKE<ActionResult>("set_setting", { key, value }, options),
 	getRecentLogs: (limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<LogEvent_Serialize[]>("get_recent_logs", { limit }, options),
@@ -165,6 +172,15 @@ export type CleanCacheResult = {
 	message: string,
 };
 
+export type DebloatItem = {
+	id: string,
+	name: string,
+	category: string,
+	description: string,
+	risk: string,
+	requiresAdmin: boolean,
+};
+
 export type InstallHistoryEntry = InstallHistoryEntry_Serialize | InstallHistoryEntry_Deserialize;
 
 export type InstallHistoryEntry_Deserialize = {
@@ -230,6 +246,31 @@ export type NetworkAdapter = {
 	name: string,
 	interfaceAlias: string,
 	status: string,
+	dnsServers: string[],
+};
+
+export type NetworkCheckItem = {
+	id: string,
+	label: string,
+	ok: boolean,
+	detail: string,
+};
+
+export type NetworkDiagnoseResult = NetworkDiagnoseResult_Serialize | NetworkDiagnoseResult_Deserialize;
+
+export type NetworkDiagnoseResult_Deserialize = {
+	overallOk: boolean,
+	checks: NetworkCheckItem[],
+	gateway?: string | null,
+	adapterName?: string | null,
+	dnsServers: string[],
+};
+
+export type NetworkDiagnoseResult_Serialize = {
+	overallOk: boolean,
+	checks: NetworkCheckItem[],
+	gateway: string | null,
+	adapterName: string | null,
 	dnsServers: string[],
 };
 
@@ -321,6 +362,11 @@ export type PresetItem_Serialize = {
 	description: string,
 	packages: string[],
 	tweaks: string[],
+};
+
+export type QuickTweakState = {
+	legacyContextMenu: boolean,
+	taskbarEndTask: boolean,
 };
 
 export type SyncCatalogResult = SyncCatalogResult_Serialize | SyncCatalogResult_Deserialize;
