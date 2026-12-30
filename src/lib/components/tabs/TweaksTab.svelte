@@ -138,6 +138,9 @@
           <div class="flex items-center gap-2 text-sm font-medium">
             <span>{tweak.title}</span>
             <Badge variant="outline">{tweak.category}</Badge>
+            {#if tweak.risk === "high"}
+              <Badge variant="destructive">High risk</Badge>
+            {/if}
             {#if tweak.requiresAdmin}
               <Badge variant="destructive">Admin</Badge>
             {/if}

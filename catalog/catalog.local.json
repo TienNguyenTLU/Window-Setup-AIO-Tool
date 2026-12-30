@@ -846,6 +846,30 @@
       "requiresAdmin": true,
       "rebootRequired": true,
       "risk": "medium"
+    },
+    {
+      "id": "disable-defender-protections",
+      "title": "Disable Microsoft Defender protections",
+      "description": "Applies Defender policy settings and turns off real-time, behavior, script, and downloaded-file scanning. Tamper Protection may block these changes; turn it off in Windows Security first. Disabling protection increases malware risk.",
+      "category": "Security",
+      "command": "$p='HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender'; New-Item -Path $p -Force | Out-Null; New-ItemProperty -Path $p -Name DisableAntiSpyware -PropertyType DWord -Value 1 -Force; $r=Join-Path $p 'Real-Time Protection'; New-Item -Path $r -Force | Out-Null; New-ItemProperty -Path $r -Name DisableRealtimeMonitoring -PropertyType DWord -Value 1 -Force; New-ItemProperty -Path $r -Name DisableBehaviorMonitoring -PropertyType DWord -Value 1 -Force; New-ItemProperty -Path $r -Name DisableIOAVProtection -PropertyType DWord -Value 1 -Force; New-ItemProperty -Path $r -Name DisableScriptScanning -PropertyType DWord -Value 1 -Force; Set-MpPreference -DisableRealtimeMonitoring $true -DisableBehaviorMonitoring $true -DisableIOAVProtection $true -DisableScriptScanning $true -ErrorAction SilentlyContinue; if ((Get-ItemProperty -Path $r -Name DisableRealtimeMonitoring -ErrorAction SilentlyContinue).DisableRealtimeMonitoring -ne 1) { throw 'Defender settings were blocked. Check Tamper Protection in Windows Security.' }",
+      "revertCommand": "$p='HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender'; Remove-Item -Path (Join-Path $p 'Real-Time Protection') -Recurse -Force -ErrorAction SilentlyContinue; Remove-ItemProperty -Path $p -Name DisableAntiSpyware -ErrorAction SilentlyContinue; Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -ErrorAction SilentlyContinue",
+      "checkCommand": "$p='HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection'; (Get-ItemProperty -Path $p -Name DisableRealtimeMonitoring -ErrorAction SilentlyContinue).DisableRealtimeMonitoring -eq 1",
+      "requiresAdmin": true,
+      "rebootRequired": true,
+      "risk": "high"
+    },
+    {
+      "id": "disable-windows-update",
+      "title": "Disable Windows Update",
+      "description": "Blocks automatic updates and Windows Update access by policy, then disables the Windows Update service. This can leave Windows without security fixes. Windows may restore protected update services; reboot may be needed.",
+      "category": "Updates",
+      "command": "$p='HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate'; New-Item -Path $p -Force | Out-Null; New-ItemProperty -Path $p -Name SetDisableUXWUAccess -PropertyType DWord -Value 1 -Force; $a=Join-Path $p 'AU'; New-Item -Path $a -Force | Out-Null; New-ItemProperty -Path $a -Name NoAutoUpdate -PropertyType DWord -Value 1 -Force; Stop-Service -Name wuauserv -Force -ErrorAction SilentlyContinue; Set-Service -Name wuauserv -StartupType Disabled; if ((Get-CimInstance Win32_Service -Filter \"Name='wuauserv'\").StartMode -ne 'Disabled') { throw 'Windows Update service could not be disabled.' }",
+      "revertCommand": "$p='HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate'; Remove-ItemProperty -Path $p -Name SetDisableUXWUAccess -ErrorAction SilentlyContinue; Remove-ItemProperty -Path (Join-Path $p 'AU') -Name NoAutoUpdate -ErrorAction SilentlyContinue; Set-Service -Name wuauserv -StartupType Manual; Start-Service -Name wuauserv -ErrorAction SilentlyContinue",
+      "checkCommand": "(Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU' -Name NoAutoUpdate -ErrorAction SilentlyContinue).NoAutoUpdate -eq 1 -and (Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate' -Name SetDisableUXWUAccess -ErrorAction SilentlyContinue).SetDisableUXWUAccess -eq 1 -and (Get-CimInstance Win32_Service -Filter \"Name='wuauserv'\").StartMode -eq 'Disabled'",
+      "requiresAdmin": true,
+      "rebootRequired": true,
+      "risk": "high"
     }
   ],
   "presets": [

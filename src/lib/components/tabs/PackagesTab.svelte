@@ -151,6 +151,32 @@
     }
   }
 
+  async function uninstallPackage(id: string) {
+    const pkg = catalog?.packages.find((item) => item.id === id);
+    const wingetId = pkg?.wingetId;
+    if (!wingetId) {
+      addLog("error", `Cannot uninstall ${id}: no WinGet package ID is available.`, id);
+      return;
+    }
+
+    busy = `uninstall:${id}`;
+    try {
+      const res = await commands.uninstallApp(wingetId);
+      addLog(res.success ? "success" : "error", res.message, id);
+      if (res.success) {
+        const next = new Set(installedPkgIds);
+        next.delete(id);
+        installedPkgIds = next;
+        selectedPkgIds.delete(id);
+        selectedPkgIds = new Set(selectedPkgIds);
+      }
+    } catch (e) {
+      addLog("error", `Uninstall ${id} error: ${e}`, id);
+    } finally {
+      busy = null;
+    }
+  }
+
   async function installSelected() {
     const ids = [...selectedPkgIds];
     if (ids.length === 0) return;
@@ -246,7 +272,7 @@
       >
         {checkingInstalled ? "Checking…" : "Recheck Installed"}
       </Button>
-      {#if selectedPkgIds.size > 0}
+      {#if packageView === "available" && selectedPkgIds.size > 0}
         <Button variant="success" size="sm" onclick={installSelected} disabled={busy === "batch"}>
           <Download size={14} /> Install Selected ({selectedPkgIds.size})
         </Button>
@@ -333,6 +359,15 @@
                 onclick={() => installSingle(pkg.id)}
               >
                 <Download size={14} /> Install
+              </Button>
+            {:else}
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={busy !== null}
+                onclick={() => uninstallPackage(pkg.id)}
+              >
+                Uninstall
               </Button>
             {/if}
           </div>

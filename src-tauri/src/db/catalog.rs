@@ -5,6 +5,34 @@ use crate::types::{
 use rusqlite::{params, OptionalExtension};
 
 impl Database {
+    /// Adds bundled tweaks that are missing from an existing local catalog.
+    pub fn insert_missing_tweaks(&self, tweaks: &[TweakItem]) -> Result<(), String> {
+        let conn = self.conn.lock().map_err(|e| e.to_string())?;
+        for tweak in tweaks {
+            conn.execute(
+                "INSERT OR IGNORE INTO tweaks
+                 (id, title, description, category, command, revert_command, check_command,
+                  requires_admin, reboot_required, risk, sort_order)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
+                         (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM tweaks))",
+                params![
+                    tweak.id,
+                    tweak.title,
+                    tweak.description,
+                    tweak.category,
+                    tweak.command,
+                    tweak.revert_command,
+                    tweak.check_command,
+                    tweak.requires_admin as i64,
+                    tweak.reboot_required as i64,
+                    tweak.risk,
+                ],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
     /// Seeds catalog tables from `catalog` if no packages exist yet.
     pub fn seed_catalog_if_empty(&self, catalog: &Catalog) -> Result<bool, String> {
         let has_data: bool = {

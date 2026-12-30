@@ -188,6 +188,8 @@ pub fn run() {
                     Database::open_in_memory().expect("failed to initialize fallback SQLite DB")
                 });
             let _ = db.seed_catalog_if_empty(&fallback_catalog);
+            let bundled_catalog = catalog::bundled_catalog();
+            let _ = db.insert_missing_tweaks(&bundled_catalog.tweaks);
             let _ = db.seed_icons_if_empty(&catalog::bundled_icons());
             let initial_catalog = db.load_catalog().ok().flatten().unwrap_or(fallback_catalog);
             app.manage(AppState::new(initial_catalog, db));
